@@ -19,9 +19,13 @@ def _output(text: str, parsed: object = None) -> StructuredOutputResult:
 
 
 class TestRegistry:
-    def test_default_registry_contains_two_evaluators(self) -> None:
+    def test_default_registry_contains_three_evaluators(self) -> None:
         registry = build_default_registry()
-        assert registry.available() == ["classification", "structured_output"]
+        assert registry.available() == [
+            "classification",
+            "semantic_router",
+            "structured_output",
+        ]
 
     def test_create_with_config(self) -> None:
         registry = build_default_registry()

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { SemanticBenchmarkTable } from '../components/SemanticBenchmarkTable'
 import { formatMs, formatNumber, formatPercent } from '../format'
 import type { Experiment, ModelBenchmark, Run, Trace } from '../types'
 
@@ -120,42 +121,46 @@ export function ExperimentDetailPage() {
       {benchmark === null ? (
         <p className="muted">Available after a completed run.</p>
       ) : (
-        <table className="list">
-          <thead>
-            <tr>
-              <th>Model</th>
-              <th>Cases</th>
-              <th>Success</th>
-              <th>Failure</th>
-              <th>JSON valid</th>
-              <th>Schema</th>
-              <th>Accuracy</th>
-              <th>P50</th>
-              <th>P95</th>
-              <th>Avg</th>
-              <th>Tok/s</th>
-            </tr>
-          </thead>
-          <tbody>
-            {benchmark.map((b) => (
-              <tr key={b.model_id}>
-                <td>
-                  <code>{b.model_id}</code>
-                </td>
-                <td>{b.case_count}</td>
-                <td className="ok">{b.success_count}</td>
-                <td className={b.failure_count > 0 ? 'bad' : ''}>{b.failure_count}</td>
-                <td>{formatPercent(b.json_valid_rate)}</td>
-                <td>{formatPercent(b.schema_compliance_rate)}</td>
-                <td>{formatPercent(b.accuracy)}</td>
-                <td>{formatMs(b.p50_latency_ms)}</td>
-                <td>{formatMs(b.p95_latency_ms)}</td>
-                <td>{formatMs(b.avg_latency_ms)}</td>
-                <td>{formatNumber(b.avg_tokens_per_second)}</td>
+        <>
+          <table className="list">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Cases</th>
+                <th>Pass</th>
+                <th>Fail</th>
+                <th>JSON valid</th>
+                <th>Schema</th>
+                <th>Pass Rate</th>
+                <th>P50</th>
+                <th>P95</th>
+                <th>Avg</th>
+                <th>Tok/s</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {benchmark.map((b) => (
+                <tr key={b.model_id}>
+                  <td>
+                    <code>{b.model_id}</code>
+                  </td>
+                  <td>{b.case_count}</td>
+                  <td className="ok">{b.success_count}</td>
+                  <td className={b.failure_count > 0 ? 'bad' : ''}>{b.failure_count}</td>
+                  <td>{formatPercent(b.json_valid_rate)}</td>
+                  <td>{formatPercent(b.schema_compliance_rate)}</td>
+                  <td>{formatPercent(b.accuracy)}</td>
+                  <td>{formatMs(b.p50_latency_ms)}</td>
+                  <td>{formatMs(b.p95_latency_ms)}</td>
+                  <td>{formatMs(b.avg_latency_ms)}</td>
+                  <td>{formatNumber(b.avg_tokens_per_second)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>Semantic quality (vs golden answer)</h3>
+          <SemanticBenchmarkTable benchmark={benchmark} />
+        </>
       )}
 
       <h2>Traces</h2>

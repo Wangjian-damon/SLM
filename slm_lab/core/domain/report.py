@@ -14,9 +14,26 @@ class ModelBenchmark(BaseModel):
     case_count: int
     success_count: int
     failure_count: int
+    # Structural quality
     json_valid_rate: float | None = None
     schema_compliance_rate: float | None = None
+    # Overall pass rate (== strict semantic accuracy under evaluator "semantic_router")
     accuracy: float | None = None
+    # Semantic quality (populated under evaluator "semantic_router", else None)
+    intent_accuracy: float | None = None
+    domain_accuracy: float | None = None
+    stage_accuracy: float | None = None
+    core_exact_match: float | None = None
+    entity_precision: float | None = None
+    entity_recall: float | None = None
+    entity_f1: float | None = None
+    entity_exact_match: float | None = None
+    tool_precision: float | None = None
+    tool_recall: float | None = None
+    tool_f1: float | None = None
+    tool_set_exact_match: float | None = None
+    strict_semantic_accuracy: float | None = None
+    # Runtime performance
     p50_latency_ms: float | None = None
     p95_latency_ms: float | None = None
     avg_latency_ms: float | None = None

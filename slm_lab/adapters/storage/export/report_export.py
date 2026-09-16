@@ -8,6 +8,14 @@ from slm_lab.core.domain.report import ExperimentBenchmarkReport, ModelBenchmark
 from slm_lab.core.errors import ErrorCategory
 
 
+def fmt(value: float | None, digits: int = 3, percent: bool = False) -> str:
+    if value is None:
+        return "N/A"
+    if percent:
+        return f"{value * 100:.1f}%"
+    return f"{value:.{digits}f}"
+
+
 class ReportExporter:
     def __init__(self, reports_dir: Path) -> None:
         self._dir = reports_dir
@@ -23,7 +31,7 @@ class ReportExporter:
             experiment_id=experiment.id,
             experiment_name=experiment.name,
             dataset_id=experiment.config.dataset_id,
-            dataset_version=experiment.config.dataset_version or "latest",
+            dataset_version=experiment.config.dataset_version or "latest (NON_REPRODUCIBLE)",
             prompt_template_id=experiment.config.prompt_template_id,
             evaluator_id=experiment.config.evaluator_id,
             generated_at=datetime.now(UTC).isoformat(),
@@ -47,20 +55,12 @@ class ReportExporter:
             f"- evaluator: `{report.evaluator_id}`",
             f"- generated_at: {report.generated_at}",
             "",
-            "## Model comparison",
+            "## Model comparison (structural + runtime)",
             "",
-            "| Model | Cases | Success | Failure | JSON Valid | Schema Compliance "
-            "| Accuracy | P50 | P95 | Avg | Tok/s |",
+            "| Model | Cases | Pass | Fail | JSON Valid | Schema Compliance | Pass Rate "
+            "| P50 | P95 | Avg | Tok/s |",
             "|---|---|---|---|---|---|---|---|---|---|---|",
         ]
-
-        def fmt(value: float | None, digits: int = 3, percent: bool = False) -> str:
-            if value is None:
-                return "N/A"
-            if percent:
-                return f"{value * 100:.1f}%"
-            return f"{value:.{digits}f}"
-
         for benchmark in report.models:
             lines.append(
                 f"| {benchmark.model_id} | {benchmark.case_count} "
@@ -74,6 +74,7 @@ class ReportExporter:
                 f"| {fmt(benchmark.avg_tokens_per_second, 1)} |"
             )
 
+        lines += self._semantic_table(report)
         lines += ["", "## Run records", ""]
         for run in runs:
             status_note = ""
@@ -87,12 +88,43 @@ class ReportExporter:
             "",
             "## Notes",
             "",
+            "- Pass Rate = evaluator strict pass rate. Under evaluator "
+            "`semantic_router` this equals Strict Semantic Accuracy "
+            "(golden-answer comparison, see docs/semantic-router-metric-contract.md); "
+            "under structural evaluators it is NOT a semantic accuracy.",
             "- Metrics marked N/A were not computable from collected traces; "
             "no values are estimated.",
             "- Latency percentiles use per-case total latency; cases without timing "
-            "data are excluded from statistics but still counted in success/failure.",
+            "data are excluded from statistics but still counted in pass/fail.",
             "- Error categories follow the platform taxonomy: "
             + ", ".join(category.value for category in ErrorCategory)
             + ".",
         ]
         return "\n".join(lines) + "\n"
+
+    def _semantic_table(self, report: ExperimentBenchmarkReport) -> list[str]:
+        lines = [
+            "",
+            "## Semantic quality (vs golden answer)",
+            "",
+            "| Model | Intent Acc | Domain Acc | Stage Acc | Core EM | Entity F1 "
+            "| Tool F1 | Strict Semantic |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        if not any(b.strict_semantic_accuracy is not None for b in report.models):
+            lines += [
+                "| N/A — evaluator does not compare outputs against golden answers |",
+            ]
+            return lines
+        for benchmark in report.models:
+            lines.append(
+                f"| {benchmark.model_id} "
+                f"| {fmt(benchmark.intent_accuracy, percent=True)} "
+                f"| {fmt(benchmark.domain_accuracy, percent=True)} "
+                f"| {fmt(benchmark.stage_accuracy, percent=True)} "
+                f"| {fmt(benchmark.core_exact_match, percent=True)} "
+                f"| {fmt(benchmark.entity_f1, percent=True)} "
+                f"| {fmt(benchmark.tool_f1, percent=True)} "
+                f"| {fmt(benchmark.strict_semantic_accuracy, percent=True)} |"
+            )
+        return lines

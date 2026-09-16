@@ -120,6 +120,13 @@ export interface ModelBenchmark {
   json_valid_rate: number | null
   schema_compliance_rate: number | null
   accuracy: number | null
+  intent_accuracy: number | null
+  domain_accuracy: number | null
+  stage_accuracy: number | null
+  core_exact_match: number | null
+  entity_f1: number | null
+  tool_f1: number | null
+  strict_semantic_accuracy: number | null
   p50_latency_ms: number | null
   p95_latency_ms: number | null
   avg_latency_ms: number | null

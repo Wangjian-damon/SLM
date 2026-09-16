@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { SemanticBenchmarkTable } from '../components/SemanticBenchmarkTable'
 import { formatMs, formatNumber, formatPercent } from '../format'
 import type { Experiment, ModelBenchmark } from '../types'
 
@@ -73,11 +74,11 @@ export function ComparePage() {
             <tr>
               <th>Model</th>
               <th>Cases</th>
-              <th>Success</th>
-              <th>Failure</th>
+              <th>Pass</th>
+              <th>Fail</th>
               <th>JSON valid</th>
               <th>Schema</th>
-              <th>Accuracy</th>
+              <th>Pass Rate</th>
               <th>P50</th>
               <th>P95</th>
               <th>Avg</th>
@@ -104,6 +105,12 @@ export function ComparePage() {
             ))}
           </tbody>
         </table>
+      )}
+      {benchmark !== null && benchmark.length > 0 && (
+        <>
+          <h2>Semantic quality (vs golden answer)</h2>
+          <SemanticBenchmarkTable benchmark={benchmark} />
+        </>
       )}
       <p className="muted">
         N/A means the metric could not be computed for this evaluator/runtime — values are
