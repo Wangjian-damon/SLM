@@ -39,6 +39,24 @@
 - 归类：`SCHEMA_ERROR`（枚举违规 ×2），评估器保留了完整原因；这是真实的模型能力缺陷（枚举遵循弱），不是平台错误。
 - 同一 case 在正式运行与 pilot 运行中一致复现（temperature=0，可复现性符合预期）。
 
+## 追加实验：Prompt v2 A/B（负结果）
+
+假设：1.7B 的唯一失败是枚举遵循问题，优化 prompt（few-shot 示例 + 枚举值紧邻输出指令）也许能让它到 100%，从而把 Minimum Capable Model 降到 1.7B。
+
+| Model | v1 Accuracy | v2 Accuracy | v1 P50 | v2 P50 | v1 Tok/s | v2 Tok/s |
+|---|---|---|---|---|---|---|
+| qwen3-1.7b-4bit | 96.7%（1 fail） | **93.3%（2 fail）** | 890 ms | 1289 ms | 118.7 | 87.7 |
+| qwen3-4b-4bit | 100% | 100% | 2012 ms | 2855 ms | 57.9 | 41.7 |
+| qwen3-8b-4bit | 100% | 100% | 3198 ms | 4603 ms | 34.4 | 26.7 |
+
+**结论：v2 假设被证伪，v1 保留为当前最优 prompt。**
+
+- v2 没有修复 1.7B，反而多失败一个（sr-018：intent 填了 `"offboarding"`——一个 stage 枚举词）。两次失败都是**枚举串位**（跨枚举抄词 / 编造词），属于 1.7B 指令遵循的能力边界，不是 prompt 表述问题。
+- v2 更长的 system prompt 使 input tokens 从 319.6 涨到 415.6，**三个模型延迟全部上涨约 40%**，质量收益为零。
+- Experiment `2daab3458c204ffa98a7b5b250015d48`，报告 `data/reports/2daab3458c204ffa98a7b5b250015d48-*.md`。
+
+这次 A/B 同时验证了平台的实验机制：一次想当然的"优化"在 10 分钟内被数据否决。**Minimum Capable Model 维持 Qwen3-4B-4bit，且结论因排除了 prompt 因素而更强。**
+
 ## 局限性（必须声明）
 
 1. **Synthetic dataset**：30 条人工构造 case，覆盖 8 intent × 7 domain × 5 stage，但样本量太小、分布过于规整，**不能作为正式生产结论**，只证明平台链路与给出方向性排序。
