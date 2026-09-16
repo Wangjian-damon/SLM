@@ -1,0 +1,7 @@
+# SLM Lab settings. Override any value with SLM_LAB_ prefixed env vars,
+# e.g. SLM_LAB_DATA_DIR=/tmp/slm-lab-data
+
+data_dir: data
+config_dir: config
+# prompts_dir: prompts
+db_filename: slm-lab.db

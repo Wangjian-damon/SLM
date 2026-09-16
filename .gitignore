@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+apps/web/dist/
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Local data (runtime artifacts, not assets)
+data/db/
+data/reports/
+data/traces/
+data/models/
+.zcode/

@@ -1,0 +1,401 @@
+{
+  "id": "enterprise-navigator-semantic-router-v1",
+  "name": "Enterprise Navigator Semantic Router Benchmark v1",
+  "version": "v1",
+  "task_type": "semantic_routing",
+  "description": "Route natural-language business questions to intent, domain, stage, entities and candidate tools. Synthetic dataset for system bring-up only: case volume is too small and too regular to support formal benchmark conclusions.",
+  "synthetic": true,
+  "tags": ["semantic-router", "enterprise-navigator", "synthetic"],
+  "cases": [
+    {
+      "id": "sr-001",
+      "input": "帮我看一下 Acme 公司本季度的回款金额是多少。",
+      "expected": {
+        "intent": "data_query",
+        "domain": "finance",
+        "stage": "active",
+        "entities": {"company": "Acme", "period": "本季度"},
+        "candidate_tools": ["query_business_data"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:data_query", "domain:finance"]
+    },
+    {
+      "id": "sr-002",
+      "input": "帮我起草一份给华北区经销商的年度合作框架协议。",
+      "expected": {
+        "intent": "document_generation",
+        "domain": "legal",
+        "stage": "onboarding",
+        "entities": {"region": "华北"},
+        "candidate_tools": ["generate_document"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:document_generation", "domain:legal"]
+    },
+    {
+      "id": "sr-003",
+      "input": "新客户签约后第一步要做什么？走哪个流程？",
+      "expected": {
+        "intent": "process_guidance",
+        "domain": "sales",
+        "stage": "onboarding",
+        "entities": {},
+        "candidate_tools": ["search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:process_guidance", "domain:sales"]
+    },
+    {
+      "id": "sr-004",
+      "input": "检查一下这份采购合同里的付款条款是否符合公司的合规要求。",
+      "expected": {
+        "intent": "compliance_check",
+        "domain": "legal",
+        "stage": "active",
+        "entities": {"document": "采购合同"},
+        "candidate_tools": ["check_compliance"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:compliance_check", "domain:legal"]
+    },
+    {
+      "id": "sr-005",
+      "input": "如果给 Brightline 打 95 折，这一单的毛利率还剩多少？",
+      "expected": {
+        "intent": "calculation",
+        "domain": "sales",
+        "stage": "lead",
+        "entities": {"company": "Brightline", "discount": "95折"},
+        "candidate_tools": ["run_calculation"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:calculation", "domain:sales"]
+    },
+    {
+      "id": "sr-006",
+      "input": "把客户 Nova Ltd 的开票信息更新成新的注册地址。",
+      "expected": {
+        "intent": "account_management",
+        "domain": "customer_service",
+        "stage": "active",
+        "entities": {"company": "Nova Ltd"},
+        "candidate_tools": ["manage_account"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:account_management", "domain:customer_service"]
+    },
+    {
+      "id": "sr-007",
+      "input": "评估一下给这家成立两年的公司放 500 万授信的风险。",
+      "expected": {
+        "intent": "risk_assessment",
+        "domain": "credit",
+        "stage": "lead",
+        "entities": {"amount": "500万", "company_age": "两年"},
+        "candidate_tools": ["assess_risk"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:risk_assessment", "domain:credit"]
+    },
+    {
+      "id": "sr-008",
+      "input": "约一下下周三上午和 Orbit Solutions 的续约谈判会议。",
+      "expected": {
+        "intent": "appointment_scheduling",
+        "domain": "sales",
+        "stage": "renewal",
+        "entities": {"company": "Orbit Solutions", "time": "下周三上午"},
+        "candidate_tools": ["schedule_appointment"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:appointment_scheduling", "domain:sales"]
+    },
+    {
+      "id": "sr-009",
+      "input": "上个月华东区的销售额环比下降了多少？顺便算一下降幅百分比。",
+      "expected": {
+        "intent": "calculation",
+        "domain": "sales",
+        "stage": "active",
+        "entities": {"region": "华东", "period": "上个月"},
+        "candidate_tools": ["query_business_data", "run_calculation"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:calculation", "domain:sales"]
+    },
+    {
+      "id": "sr-010",
+      "input": "员工试用期延长需要哪些审批环节？",
+      "expected": {
+        "intent": "process_guidance",
+        "domain": "hr",
+        "stage": "active",
+        "entities": {},
+        "candidate_tools": ["search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:process_guidance", "domain:hr"]
+    },
+    {
+      "id": "sr-011",
+      "input": "客户 Vertex Corp 的账期马上到期了，出一份催款函模板。",
+      "expected": {
+        "intent": "document_generation",
+        "domain": "finance",
+        "stage": "renewal",
+        "entities": {"company": "Vertex Corp"},
+        "candidate_tools": ["generate_document"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:document_generation", "domain:finance"]
+    },
+    {
+      "id": "sr-012",
+      "input": "这批新供应商准入需要做哪些合规审查？",
+      "expected": {
+        "intent": "compliance_check",
+        "domain": "operations",
+        "stage": "onboarding",
+        "entities": {},
+        "candidate_tools": ["check_compliance", "search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:compliance_check", "domain:operations"]
+    },
+    {
+      "id": "sr-013",
+      "input": "查一下 Quanta 公司过去六个月每个月的工单解决率。",
+      "expected": {
+        "intent": "data_query",
+        "domain": "customer_service",
+        "stage": "active",
+        "entities": {"company": "Quanta", "period": "过去六个月"},
+        "candidate_tools": ["query_business_data"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:data_query", "domain:customer_service"]
+    },
+    {
+      "id": "sr-014",
+      "input": "续约客户 Helios 的折扣上限是多少？帮我算一下按上限报价的总价。",
+      "expected": {
+        "intent": "calculation",
+        "domain": "sales",
+        "stage": "renewal",
+        "entities": {"company": "Helios"},
+        "candidate_tools": ["search_process_knowledge", "run_calculation"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:calculation", "domain:sales"]
+    },
+    {
+      "id": "sr-015",
+      "input": "给这家即将到期的客户做一次流失风险评估。",
+      "expected": {
+        "intent": "risk_assessment",
+        "domain": "sales",
+        "stage": "renewal",
+        "entities": {},
+        "candidate_tools": ["assess_risk"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:risk_assessment", "domain:sales"]
+    },
+    {
+      "id": "sr-016",
+      "input": "新员工入职当天需要办理哪些 IT 和行政手续？",
+      "expected": {
+        "intent": "process_guidance",
+        "domain": "hr",
+        "stage": "onboarding",
+        "entities": {},
+        "candidate_tools": ["search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:process_guidance", "domain:hr"]
+    },
+    {
+      "id": "sr-017",
+      "input": "查一下本季度逾期超过 30 天的应收账款清单。",
+      "expected": {
+        "intent": "data_query",
+        "domain": "finance",
+        "stage": "active",
+        "entities": {"period": "本季度", "overdue_days": "30天"},
+        "candidate_tools": ["query_business_data"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:data_query", "domain:finance"]
+    },
+    {
+      "id": "sr-018",
+      "input": "客户说要终止合作了，走退租和账户关闭流程需要注意什么？",
+      "expected": {
+        "intent": "process_guidance",
+        "domain": "customer_service",
+        "stage": "offboarding",
+        "entities": {},
+        "candidate_tools": ["search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:process_guidance", "domain:customer_service"]
+    },
+    {
+      "id": "sr-019",
+      "input": "把 Pinnacle Group 的服务套餐从专业版升级到企业版。",
+      "expected": {
+        "intent": "account_management",
+        "domain": "sales",
+        "stage": "active",
+        "entities": {"company": "Pinnacle Group"},
+        "candidate_tools": ["manage_account"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:account_management", "domain:sales"]
+    },
+    {
+      "id": "sr-020",
+      "input": "这份数据处理外包协议里的数据出境条款有没有合规风险？",
+      "expected": {
+        "intent": "compliance_check",
+        "domain": "legal",
+        "stage": "active",
+        "entities": {"document": "数据处理外包协议"},
+        "candidate_tools": ["check_compliance"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:compliance_check", "domain:legal"]
+    },
+    {
+      "id": "sr-021",
+      "input": "帮我写一份季度经营分析报告的初稿，重点覆盖回款和毛利。",
+      "expected": {
+        "intent": "document_generation",
+        "domain": "finance",
+        "stage": "active",
+        "entities": {},
+        "candidate_tools": ["generate_document", "query_business_data"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:document_generation", "domain:finance"]
+    },
+    {
+      "id": "sr-022",
+      "input": "这个潜在线索的预算规模看起来不大，评估一下值不值得优先跟进。",
+      "expected": {
+        "intent": "risk_assessment",
+        "domain": "sales",
+        "stage": "lead",
+        "entities": {},
+        "candidate_tools": ["assess_risk"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:risk_assessment", "domain:sales"]
+    },
+    {
+      "id": "sr-023",
+      "input": "帮我约本周五下午半小时的内部评审会，讨论 Solstice 的授信续期。",
+      "expected": {
+        "intent": "appointment_scheduling",
+        "domain": "credit",
+        "stage": "renewal",
+        "entities": {"company": "Solstice", "time": "本周五下午"},
+        "candidate_tools": ["schedule_appointment"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:appointment_scheduling", "domain:credit"]
+    },
+    {
+      "id": "sr-024",
+      "input": "统计一下今年新签客户里来自市场活动转化的占比。",
+      "expected": {
+        "intent": "data_query",
+        "domain": "sales",
+        "stage": "lead",
+        "entities": {"period": "今年"},
+        "candidate_tools": ["query_business_data", "run_calculation"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:data_query", "domain:sales"]
+    },
+    {
+      "id": "sr-025",
+      "input": "客户的试用期产品下个月到期，帮我生成一份续约报价单。",
+      "expected": {
+        "intent": "document_generation",
+        "domain": "sales",
+        "stage": "renewal",
+        "entities": {},
+        "candidate_tools": ["generate_document"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:document_generation", "domain:sales"]
+    },
+    {
+      "id": "sr-026",
+      "input": "供应商交付连续两期延迟，按制度应该怎么处理？",
+      "expected": {
+        "intent": "process_guidance",
+        "domain": "operations",
+        "stage": "active",
+        "entities": {},
+        "candidate_tools": ["search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:process_guidance", "domain:operations"]
+    },
+    {
+      "id": "sr-027",
+      "input": "客户合作终止后，历史工单和数据要保留多久？",
+      "expected": {
+        "intent": "process_guidance",
+        "domain": "legal",
+        "stage": "offboarding",
+        "entities": {},
+        "candidate_tools": ["search_process_knowledge"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:process_guidance", "domain:legal"]
+    },
+    {
+      "id": "sr-028",
+      "input": "核算一下这个月人工成本占营收的比例是否超过预警线。",
+      "expected": {
+        "intent": "calculation",
+        "domain": "hr",
+        "stage": "active",
+        "entities": {"period": "这个月"},
+        "candidate_tools": ["run_calculation", "query_business_data"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:calculation", "domain:hr"]
+    },
+    {
+      "id": "sr-029",
+      "input": "给流失风险高的客户名单做一次分类整理，标注各自的风险等级。",
+      "expected": {
+        "intent": "risk_assessment",
+        "domain": "customer_service",
+        "stage": "renewal",
+        "entities": {},
+        "candidate_tools": ["assess_risk", "query_business_data"]
+      },
+      "metadata": {"difficulty": "medium"},
+      "tags": ["intent:risk_assessment", "domain:customer_service"]
+    },
+    {
+      "id": "sr-030",
+      "input": "合同快到期了，和客户确认续约意向并安排下一次沟通时间。",
+      "expected": {
+        "intent": "appointment_scheduling",
+        "domain": "sales",
+        "stage": "renewal",
+        "entities": {},
+        "candidate_tools": ["schedule_appointment"]
+      },
+      "metadata": {"difficulty": "easy"},
+      "tags": ["intent:appointment_scheduling", "domain:sales"]
+    }
+  ]
+}

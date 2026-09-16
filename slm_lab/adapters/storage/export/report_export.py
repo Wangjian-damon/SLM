@@ -1,0 +1,98 @@
+"""Export benchmark reports to data/reports/ as JSON + Markdown."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from slm_lab.core.domain import Experiment, Run
+from slm_lab.core.domain.report import ExperimentBenchmarkReport, ModelBenchmark
+from slm_lab.core.errors import ErrorCategory
+
+
+class ReportExporter:
+    def __init__(self, reports_dir: Path) -> None:
+        self._dir = reports_dir
+
+    def export(
+        self,
+        experiment: Experiment,
+        runs: list[Run],
+        benchmarks: list[ModelBenchmark],
+    ) -> tuple[Path, Path]:
+        self._dir.mkdir(parents=True, exist_ok=True)
+        report = ExperimentBenchmarkReport(
+            experiment_id=experiment.id,
+            experiment_name=experiment.name,
+            dataset_id=experiment.config.dataset_id,
+            dataset_version=experiment.config.dataset_version or "latest",
+            prompt_template_id=experiment.config.prompt_template_id,
+            evaluator_id=experiment.config.evaluator_id,
+            generated_at=datetime.now(UTC).isoformat(),
+            models=benchmarks,
+        )
+        stem = f"{experiment.id}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S')}"
+        json_path = self._dir / f"{stem}.json"
+        md_path = self._dir / f"{stem}.md"
+        json_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+        md_path.write_text(self._to_markdown(report, runs), encoding="utf-8")
+        return json_path, md_path
+
+    def _to_markdown(self, report: ExperimentBenchmarkReport, runs: list[Run]) -> str:
+        lines = [
+            f"# Benchmark Report — {report.experiment_name}",
+            "",
+            f"- experiment: `{report.experiment_id}`",
+            f"- dataset: `{report.dataset_id}` @ {report.dataset_version}"
+            " (synthetic unless stated otherwise in the dataset asset)",
+            f"- prompt template: `{report.prompt_template_id}`",
+            f"- evaluator: `{report.evaluator_id}`",
+            f"- generated_at: {report.generated_at}",
+            "",
+            "## Model comparison",
+            "",
+            "| Model | Cases | Success | Failure | JSON Valid | Schema Compliance "
+            "| Accuracy | P50 | P95 | Avg | Tok/s |",
+            "|---|---|---|---|---|---|---|---|---|---|---|",
+        ]
+
+        def fmt(value: float | None, digits: int = 3, percent: bool = False) -> str:
+            if value is None:
+                return "N/A"
+            if percent:
+                return f"{value * 100:.1f}%"
+            return f"{value:.{digits}f}"
+
+        for benchmark in report.models:
+            lines.append(
+                f"| {benchmark.model_id} | {benchmark.case_count} "
+                f"| {benchmark.success_count} | {benchmark.failure_count} "
+                f"| {fmt(benchmark.json_valid_rate, percent=True)} "
+                f"| {fmt(benchmark.schema_compliance_rate, percent=True)} "
+                f"| {fmt(benchmark.accuracy, percent=True)} "
+                f"| {fmt(benchmark.p50_latency_ms, 0)} "
+                f"| {fmt(benchmark.p95_latency_ms, 0)} "
+                f"| {fmt(benchmark.avg_latency_ms, 0)} "
+                f"| {fmt(benchmark.avg_tokens_per_second, 1)} |"
+            )
+
+        lines += ["", "## Run records", ""]
+        for run in runs:
+            status_note = ""
+            if run.error_message:
+                status_note = f" — {run.error_category}: {run.error_message}"
+            lines.append(
+                f"- `{run.model_id}` → {run.status.value}{status_note}"
+            )
+
+        lines += [
+            "",
+            "## Notes",
+            "",
+            "- Metrics marked N/A were not computable from collected traces; "
+            "no values are estimated.",
+            "- Latency percentiles use per-case total latency; cases without timing "
+            "data are excluded from statistics but still counted in success/failure.",
+            "- Error categories follow the platform taxonomy: "
+            + ", ".join(category.value for category in ErrorCategory)
+            + ".",
+        ]
+        return "\n".join(lines) + "\n"

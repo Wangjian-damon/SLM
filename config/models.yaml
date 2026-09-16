@@ -1,0 +1,54 @@
+# Model registry: every executable model must be registered here.
+# Core code never hardcodes model ids, repo ids or context lengths.
+
+models:
+  - id: qwen3-1.7b-4bit
+    name: Qwen3 1.7B (4bit)
+    family: qwen3
+    parameter_count: "1.7B"
+    quantization: 4bit
+    runtime: mlx
+    capabilities:
+      - chat
+      - structured_output
+    context_length: 40960
+    model_path: mlx-community/Qwen3-1.7B-4bit
+    version: "1.0"
+    enabled: true
+    extra:
+      chat_template_kwargs:
+        enable_thinking: false
+
+  - id: qwen3-4b-4bit
+    name: Qwen3 4B (4bit)
+    family: qwen3
+    parameter_count: "4B"
+    quantization: 4bit
+    runtime: mlx
+    capabilities:
+      - chat
+      - structured_output
+    context_length: 40960
+    model_path: mlx-community/Qwen3-4B-4bit
+    version: "1.0"
+    enabled: true
+    extra:
+      chat_template_kwargs:
+        enable_thinking: false
+
+  - id: qwen3-8b-4bit
+    name: Qwen3 8B (4bit)
+    family: qwen3
+    parameter_count: "8B"
+    quantization: 4bit
+    runtime: mlx
+    capabilities:
+      - chat
+      - structured_output
+    context_length: 40960
+    model_path: mlx-community/Qwen3-8B-4bit
+    version: "1.0"
+    enabled: true
+    extra:
+      chat_template_kwargs:
+        enable_thinking: false
