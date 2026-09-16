@@ -57,6 +57,22 @@
 
 这次 A/B 同时验证了平台的实验机制：一次想当然的"优化"在 10 分钟内被数据否决。**Minimum Capable Model 维持 Qwen3-4B-4bit，且结论因排除了 prompt 因素而更强。**
 
+## Dataset v2 扩量验证（123 cases）
+
+数据集扩到 123 条（每 intent ≥15、16 条双工具混合任务、补齐 offboarding 等薄弱 stage），Prompt v1，其余设置不变。Experiment `53ae215cb2d546d29c717aceccf514a4`。
+
+| Model | Pass/Fail | JSON Valid | Schema | Accuracy | P50 | Tok/s |
+|---|---|---|---|---|---|---|
+| qwen3-1.7b-4bit | 116/7 | 98.4% | 94.3% | 94.3% | 1023 ms | 101.2 |
+| **qwen3-4b-4bit** | **123/0** | 100% | 100% | **100%** | 1992 ms | 54.8 |
+| qwen3-8b-4bit | 121/2 | 100% | 98.4% | 98.4% | 3586 ms | 29.5 |
+
+三个发现：
+
+1. **4B 在 4 倍数据量上保持满分**——Minimum Capable Model = Qwen3-4B-4bit 的结论得到强化。
+2. **8B 反而掉了 2 条**（sr2-024、sr2-043），且是同一系统性偏置：domain 输出成枚举外的 `"compliance"`（正确为 `legal`）。更大 ≠ 更好，小模型的枚举约束问题在大模型上同样存在，只是形态不同。
+3. **1.7B 降至 94.3%**，7 个失败 = 枚举串位 5（SCHEMA_ERROR）+ 无效 JSON 2（首次出现）。按 intent 弱项：appointment_scheduling 81%、risk_assessment 81%（多为例行漏掉 `candidate_tools` 字段）；其余 6 个 intent 全部 ≥93%。这是第一个有统计意义的 intent 级画像。
+
 ## 局限性（必须声明）
 
 1. **Synthetic dataset**：30 条人工构造 case，覆盖 8 intent × 7 domain × 5 stage，但样本量太小、分布过于规整，**不能作为正式生产结论**，只证明平台链路与给出方向性排序。

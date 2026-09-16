@@ -54,6 +54,8 @@ CLASSIFICATION_CONFIG = {
     "name": "api-exp",
     "model_ids": ["qwen3-1.7b-4bit"],
     "dataset_id": "enterprise-navigator-semantic-router-v1",
+    # Pinned so the run stays deterministic regardless of newer dataset versions.
+    "dataset_version": "v1",
     "prompt_template_id": "semantic_router_v1",
     "evaluator_id": "classification",
     "evaluator_config": {"label_field": "intent", "classes": ["data_query", "calculation"]},
@@ -147,7 +149,8 @@ class TestDatasetsApi:
             assert entry["synthetic"] is True
 
             detail = client.get(f"/api/datasets/{ids[0]}").json()
-            assert detail["version"] == "v1"
+            # Latest available version is served when no version is pinned.
+            assert detail["version"] == detail["available_versions"][-1]
             assert len(detail["cases"]) == detail["case_count"]
             first_case = detail["cases"][0]
             assert first_case["expected"]["intent"]
