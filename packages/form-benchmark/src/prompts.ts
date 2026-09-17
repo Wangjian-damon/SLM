@@ -13,7 +13,7 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v2.1";
+export const CFL_PROMPT_VERSION = "v2.2";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
 Convert the user's utterance into a canonical command list (CFL).
@@ -32,7 +32,9 @@ SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
 6. User says a field stays unchanged ("还是腾讯", "不换") -> {"cmd":"KEEP","field":"<slot>"}.
 7. Remove ONE array item ("把李四删了") -> {"cmd":"REMOVE","field":"contacts","match":{"name":"李四"}} — NEVER "CLEAR" an array field for item removal.
 8. Add an array item ("加一个紧急联系人我媳妇") -> {"cmd":"APPEND","field":"contacts","item":{"relation":"spouse"}} with ONLY the properties the user gave.
-9. Everything else with an exact value -> SET.
+9. Modify a property of ONE existing array item ("把联系人王芳的电话换成...") -> {"cmd":"SET","field":"contacts[name=王芳].phone","value":<normalized>,"exact":true} — selector [key=value] addresses the item; for typed entries use [primary] / [part_time] (= type=value).
+10. State incomes or facts for named/typed array entries ("全职那份月薪八千") -> {"cmd":"SET","field":"employments[primary].monthlyIncome","value":8000,"exact":true}.
+11. Everything else with an exact value -> SET.
 
 Known slots: ${SLOTS}
 Known occupation codes (normalize to one): ${OCCUPATION_CODES}
@@ -80,6 +82,18 @@ Utterance: "我是自由职业，任职公司那栏先填腾讯吧。"
 {"commands": [
   {"cmd": "SET", "field": "employmentStatus", "value": "freelance", "raw_value": "自由职业", "exact": true},
   {"cmd": "CLARIFY", "field": "company", "raw_value": "腾讯", "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"}
+]}
+
+Utterance: "把联系人王芳的电话换成 13911112222，再加一个同事刘洋。"
+{"commands": [
+  {"cmd": "SET", "field": "contacts[name=王芳].phone", "value": "13911112222", "raw_value": "13911112222", "exact": true},
+  {"cmd": "APPEND", "field": "contacts", "item": {"name": "刘洋", "relation": "colleague"}}
+]}
+
+Utterance: "两份工作：全职那份月薪八千，兼职那份月薪三千。"
+{"commands": [
+  {"cmd": "SET", "field": "employments[primary].monthlyIncome", "value": 8000, "exact": true},
+  {"cmd": "SET", "field": "employments[part_time].monthlyIncome", "value": 3000, "exact": true}
 ]}
 
 If the reference date matters, today is: {{REFERENCE_DATE}}.`;
