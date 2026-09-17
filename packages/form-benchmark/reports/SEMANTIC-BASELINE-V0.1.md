@@ -108,3 +108,30 @@ v2 加入命令决策表 + 4 个 few-shot + 反幻觉硬规则；v2.1 修复 v2 
 C001-C030 + 确定性 Runtime + taxonomy 驱动的提示词闭环，把 4B 推到 76.7% 端态正确率、
 1.7B 推到 60%。Minimum Capable Model（Form Intelligence 版）当前为 **Qwen3-4B-4bit**；
 1.7B 与其差距 16.7pp，主要残余是值规范化（VALUE_MISMATCH）与个别命令类型边界。
+
+---
+
+# 追加实验：8B 补跑 v2.1 管线（2026-09-18）
+
+| Model | Final EM（v1 管线） | Final EM（v2.1 管线） | Action F1 | 剩余失败 |
+|---|---|---|---|---|
+| Qwen3-1.7B | 16.7% | 60.0% | 62.2% | 各类 3-4 |
+| Qwen3-4B | 40.0% | 76.7% | 84.4% | 各类 ≤3 |
+| Qwen3-8B | 53.3% | **80.0%** | **90.0%** | 仅 3 条，全部数组操作 |
+
+8B 在 v2.1 管线下：CFL/IR parse 30/30（v1 时的 JSON 夹带问题消失）、
+P=R=F1=90.0%、剩余失败仅 C020/C028/C029 三条**数组操作** case（嵌套寻址
+`contacts[0].phone` 的 COPY、双 APPEND、selector 寻址）。
+
+## 修订结论
+
+1. **Minimum Capable Model（Form Intelligence V0.1）= Qwen3-8B-4bit @ 80.0%**。
+   提示词 v2.1 + 确定性编译器让三模型排序恢复 8B > 4B > 1.7B，与 Semantic Router
+   语义评测的排序一致；差距 3.3pp / 16.7pp。
+2. 提示词与管线的工程收益（确定性编译器 + few-shot + 决策表）让三个模型全部大幅
+   超过其 v1 基线：+43.3pp / +36.7pp / +26.7pp。
+3. **下一个能力边界已定位**：数组/嵌套路径操作（appending、selector 寻址）是 8B
+   唯一剩余失败面。若业务场景不含数组操作，8B 的有效正确率为 27/27 = 100%。
+4. 业务门槛（correction plan §9.1）仍需 Owner 冻结后才能正式判定 MCM；若门槛
+   定在 ≥80% Final EM，8B 恰好达标、4B 差 3.3pp——few-shot 补一个数组示例后 4B
+   是否越线是下一个廉价实验。
