@@ -210,3 +210,42 @@ verbatim 文本（如「字节跳动」vs「字节」）被存入 proposal.rawVa
 3. 1.7B @ 73.3% 作为低成本路线继续可用。
 4. 方法论沉淀：final-state 比较的正式口径为 relaxed（排除 rawValue）；strict 口径
    保留用于 golden corpus 自身的一致性验证。
+
+---
+
+# 追加实验：LLM 仲裁者 vs 确定性 gate（GLM-5.3-flash @ 火山方舟编程计划）
+
+> 2026-09-18 · 用与 Qwen 不同家族的强模型（GLM-5.3-flash，Anthropic 协议端点，
+> temperature=0）对 4B v3 报告的 30 条 case 逐条做「预测终态语义是否正确」判定，
+> 与确定性 relaxed gate 对比。
+
+| Metric | Value |
+|---|---|
+| 一致率 | **30/30（100%）** |
+| Gate 通过（relaxed） | 28/30 |
+| 仲裁者判过 | 28/30 |
+| 分歧 | 0 |
+
+## 发现
+
+1. **确定性 relaxed gate 得到独立交叉验证**：一个不同模型家族、只看 utterance + 终态
+   的仲裁者，与 gate 的判定完全一致（含 2 条共同判败：C008 幻觉 extra
+   employmentStatus、C026 把「媳妇」当姓名）。这说明 gate 没有漏判，也没有误杀。
+2. **仲裁者的价值在于定性解释**：它的理由（"用户只表达了…预测却额外…属于多加了
+   事实"）与 taxonomy 分类互为印证，可作为失败分析的免费第二意见。
+3. **LLM 仲裁的工程坑已踩平**：GLM 在中文 reason 里嵌 ASCII 双引号会破坏 JSON →
+   需 lenient 解析；编程计划配额有 429 限流 → 需指数退避重试；协议是 Anthropic
+   Messages（非 OpenAI），模型为 glm-5.3-flash（从本机 ZCode 配置获得）。
+4. **角色划分确认**：确定性 gate = 验收层（可复现、可归因、30/30 红线）；
+   LLM 仲裁者 = 语义等价灰区的辅助层 + 定性解释。二者不冲突，本次实验证明它们
+   在 30 条 case 上不谋而合——gate 的严格性没有牺牲正确性。
+
+## 复现
+
+```bash
+cd packages/form-benchmark
+set -a && source ../../.env && set +a
+FORM_BENCH_JUDGE=1 npx vitest run tests/judge.live.spec.ts
+# 配置：FORM_BENCH_OPENAI_BASE_URL / FORM_BENCH_OPENAI_API_KEY / FORM_BENCH_ARK_MODEL
+# （key 存于仓库根 .env，已 gitignore，不入库）
+```

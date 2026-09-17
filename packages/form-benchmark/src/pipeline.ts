@@ -10,7 +10,7 @@ import { buildCflMessages, buildIrMessages } from "./prompts";
 import { actionPrf, classifyActionMismatches, fieldGrounding } from "./metrics";
 import { compileCflToIr } from "./compiler";
 
-const FALLBACK_REFERENCE_DATE = "2026-09-17";
+export const FALLBACK_REFERENCE_DATE = "2026-09-17";
 
 export type CompilerMode = "llm" | "deterministic";
 
