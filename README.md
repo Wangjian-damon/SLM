@@ -74,13 +74,15 @@ data/
   reports/       Benchmark 报告导出（gitignored）
 slm_lab/
   core/          领域模型 + 端口 (ports) + 评估引擎 + Experiment Runner
-  evaluators/    structured_output / classification（entity、tool_routing 预留占位）
+  evaluators/    structured_output / classification / semantic_router
   adapters/      mlx / ollama(stub) / openai-compatible / storage(SQLite+文件)
 apps/
   api/           FastAPI（薄层，只做组装与路由）
   web/           React + TypeScript(strict) + Vite
-scripts/         下载模型 / 跑 benchmark
-docs/            架构决策与 Benchmark 结论
+packages/
+  form-runtime/  确定性 Reference Form Runtime（V0.1，30/30 canonical cases）
+scripts/         下载模型 / 跑 benchmark / 语义重评 / 失败分析
+docs/            架构决策、Benchmark 结论、Form Runtime 语义冻结
 ```
 
 ## 架构约束

@@ -1,0 +1,16 @@
+{
+  "name": "@slm-lab/form-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic reference form runtime (V0.1): schema + state + golden IR -> decisions, transitions, events.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3",
+    "typescript": "~5.9.2",
+    "vitest": "^3.2.4"
+  }
+}
