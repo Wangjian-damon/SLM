@@ -1,0 +1,48 @@
+# Semantic Baseline V0.1 — End-to-End Form Intelligence Benchmark
+
+> 2026-09-17 · Form Runtime V0.1（30/30）之后的第一份模型基线
+> Pipeline: NL → CFL (LLM) → Form IR (LLM) → Reference Runtime（确定性） → Final State
+> 语料：C001-C030 的 30 条中文 utterance，Golden IR / 期望终态复用冻结的 canonical cases
+
+## 结果
+
+| Model | CFL Parse | IR Parse | Action P | Action R | Action F1 | Grounding | **Final State EM** | 均延迟/case |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-1.7B-4bit | 29/30 | 29/30 | 19.0% | 27.6% | 21.8% | 100% | **5/30 (16.7%)** | 3.9 s |
+| Qwen3-4B-4bit | 30/30 | 30/30 | 50.8% | 63.3% | 54.7% | 100% | **12/30 (40.0%)** | 8.5 s |
+| Qwen3-8B-4bit | 28/30 | 27/30 | 66.7% | 74.1% | 69.1% | 100% | **16/30 (53.3%)** | 13.8 s |
+
+所有模型 Field Grounding 均为 100%——模型输出的动作始终落在 Schema 内（两步设计的
+收益：slot 词表在 CFL/IR 两步都被显式约束）。差距全部在语义映射与值规范化上。
+
+## 发现
+
+1. **端到端比单步难得多**：同一批模型在 Semantic Router 任务上 Action F1 尚可（54-69%），
+   但走到「最终状态完全正确」只剩 17-53%。中间任何一步（值规范化、数组寻址、动作类型
+   选择、幻觉动作）出错都会破坏终态——这正是引入确定性 Runtime 的价值：错误被精确
+   定位到某一步的某个动作，而不是笼统的"答错了"。
+2. **1.7B 的系统性失败模式**：正确动作之后稳定幻觉出一条多余的 `SET idNumber`（把
+   前一个值抄进身份证号），Precision 仅 19%。这是可被后处理/约束解码压制的模式。
+3. **8B 的 parse 率反而最低**（CFL 28/30、IR 27/30）：输出更长的 JSON 时更容易夹带
+   文本。JSON 修复率成为大模型也需要面对的指标。
+4. **延迟与质量同向**：8B 13.8s/case 是 1.7B 的 3.5 倍。在 53% 终态正确率下，延迟
+   尚不是主要矛盾；质量提升（更聪明的两步提示、约束解码、确定性的 CFL→IR 编译器）
+   优先于模型尺寸升级。
+
+## 下一步（按价值排序）
+
+1. **接入云端 Strong LLM 作参照**（adapter 已就绪：`FORM_BENCH_PROVIDER=openai`），
+   确立强模型上限，判断差距来自模型能力还是任务设计。
+2. **CFL→IR 改为确定性编译器**（代码而非 LLM）——CFL 已携带 slot 与语义，编译是
+   机械映射；若可行，两步 LLM 中去掉第二步，SLM 只负责 NL→CFL 一步，错误面减半。
+3. 针对失败 case 的错误分类统计（幻觉动作 / 值规范化失败 / selector 错误 / 多动作），
+   决定 few-shot 与约束策略。
+
+## 复现
+
+```bash
+cd packages/form-benchmark
+FORM_BENCH_LIVE=1 FORM_BENCH_MODEL=qwen3-1.7b-4bit npx vitest run tests/benchmark.live.spec.ts
+```
+
+原始报告：`reports/semantic-baseline-qwen3-{1.7b,4b,8b}-4bit.{json,md}`
