@@ -46,3 +46,36 @@ FORM_BENCH_LIVE=1 FORM_BENCH_MODEL=qwen3-1.7b-4bit npx vitest run tests/benchmar
 ```
 
 原始报告：`reports/semantic-baseline-qwen3-{1.7b,4b,8b}-4bit.{json,md}`
+
+---
+
+# 追加实验：CFL→IR 确定性编译器（vs LLM 编译器）
+
+把第二步（CFL→Form IR）从 LLM 换成纯代码编译器（`src/compiler.ts`，机械映射 +
+schema 驱动 resolver + 状态驱动的 REMOVE index 解析）。SLM 只负责 NL→CFL 理解步。
+
+| Model | Final EM (LLM 编译) | Final EM (确定性编译) | Action F1 (LLM) | Action F1 (det) | 延迟/case (LLM) | 延迟/case (det) |
+|---|---|---|---|---|---|---|
+| Qwen3-1.7B | 16.7% | 16.7% | 21.8% | 26.7% | 3.9 s | **1.8 s** |
+| Qwen3-4B | 40.0% | 40.0% | 54.7% | 54.7% | 8.5 s | **3.3 s** |
+| Qwen3-8B | 53.3% | **46.7%** | 69.1% | 59.5% | 13.8 s | **6.1 s** |
+
+## 发现
+
+1. **延迟减半**（每 case 只剩一次 LLM 调用），≤4B 质量持平——确定性编译器是默认首选。
+2. **8B 小幅回退（-6.6pp）**：LLM 编译器有时能在第二步**自我修正** CFL 的错误
+   （schema+state 就在上下文里），确定性编译器忠实编译 CFL 错误；且 8B 的 CFL parse
+   失败（2 条）现在无法被第二步补救。质量-延迟权衡需按模型选择。
+3. **错误定位彻底改变**：失败分类（每 case 计数，见各报告 taxonomy）现在全部指向
+   NL→CFL 理解步——1.7B 的 WRONG_ACTION_TYPE=14 / HALLUCINATED_ACTION=13（选错命令
+   类型、发明不存在的命令）、8B 的 VALUE_MISMATCH=7（值规范化错误）。下一步优化对象
+   明确：CFL 提示词的 few-shot 与枚举约束，而不是编译层。
+4. 4B 的 Action F1 在两种模式下完全一致（54.7%）——4B 的 IR 生成本来就与确定性编译
+   高度一致，进一步支持「第二步不需要智能」的判断。
+
+## 结论
+
+两步设计中的第二步（CFL→IR）确认不需要模型。当前的 Minimum Capable Model 问题转化为：
+**哪个模型在 NL→CFL 理解步上错误最少**——按 taxonomy，4B（40% 终态正确、零 parse 失败、
+分类均衡）仍是当前首选，1.7B 需要压制 WRONG_ACTION_TYPE/HALLUCINATED（few-shot +
+命令枚举约束是最直接的下一步）。

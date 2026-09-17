@@ -68,3 +68,40 @@ export function fieldGrounding(
   }).length;
   return grounded / predicted.length;
 }
+
+export type FailureCategory =
+  | "MISSING_ACTION"
+  | "HALLUCINATED_ACTION"
+  | "VALUE_MISMATCH"
+  | "WRONG_ACTION_TYPE";
+
+/**
+ * Why a case's final state diverged, in action terms. Multiple categories can
+ * apply; sorted for stable reporting.
+ */
+export function classifyActionMismatches(
+  predicted: readonly FormAction[],
+  golden: readonly FormAction[],
+): FailureCategory[] {
+  const categories = new Set<FailureCategory>();
+  const predictedSigs = multisetCount(predicted);
+  const goldenSigs = multisetCount(golden);
+  const sameSlotAndType = (list: readonly FormAction[], action: FormAction): boolean =>
+    list.some((other) => other.type === action.type && other.fieldId === action.fieldId);
+  const sameSlot = (list: readonly FormAction[], action: FormAction): boolean =>
+    list.some((other) => other.fieldId === action.fieldId);
+
+  for (const action of golden) {
+    if ((predictedSigs.get(actionSignature(action)) ?? 0) > 0) continue;
+    if (sameSlotAndType(predicted, action)) categories.add("VALUE_MISMATCH");
+    else if (sameSlot(predicted, action)) categories.add("WRONG_ACTION_TYPE");
+    else categories.add("MISSING_ACTION");
+  }
+  for (const action of predicted) {
+    if ((goldenSigs.get(actionSignature(action)) ?? 0) > 0) continue;
+    if (sameSlotAndType(golden, action)) categories.add("VALUE_MISMATCH");
+    else if (sameSlot(golden, action)) categories.add("WRONG_ACTION_TYPE");
+    else categories.add("HALLUCINATED_ACTION");
+  }
+  return [...categories].sort();
+}

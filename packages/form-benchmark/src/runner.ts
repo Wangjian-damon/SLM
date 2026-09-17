@@ -7,6 +7,7 @@ import { UTTERANCES } from "./corpus";
 export interface BenchmarkModelReport {
   readonly model: string;
   readonly provider: string;
+  readonly compilerMode: string;
   readonly generatedAt: string;
   readonly totalCases: number;
   readonly parseOkCfl: number;
@@ -17,7 +18,12 @@ export interface BenchmarkModelReport {
   readonly meanActionRecall: number | null;
   readonly meanFieldGrounding: number | null;
   readonly meanLatencyMs: number | null;
+  readonly taxonomy: Readonly<Record<string, number>>;
   readonly cases: readonly SemanticCaseRun[];
+}
+
+export interface BenchmarkOptions {
+  readonly compilerMode?: string;
 }
 
 export async function runBenchmark(
@@ -25,6 +31,7 @@ export async function runBenchmark(
   provider: string,
   cases: readonly CanonicalCase[],
   llm: LlmClient,
+  options: BenchmarkOptions = {},
 ): Promise<BenchmarkModelReport> {
   const runs: SemanticCaseRun[] = [];
   for (const c of cases) {
@@ -32,7 +39,11 @@ export async function runBenchmark(
     if (!utterance) {
       throw new Error(`no utterance for case ${c.id}`);
     }
-    runs.push(await runSemanticCase(c, utterance, llm));
+    runs.push(
+      await runSemanticCase(c, utterance, llm, {
+        compilerMode: options.compilerMode === "llm" ? "llm" : "deterministic",
+      }),
+    );
   }
   return summarize(model, provider, runs);
 }
@@ -41,7 +52,14 @@ export function summarize(
   model: string,
   provider: string,
   runs: readonly SemanticCaseRun[],
+  compilerMode: string = "deterministic",
 ): BenchmarkModelReport {
+  const taxonomy: Record<string, number> = {};
+  for (const run of runs) {
+    for (const category of run.failureCategories) {
+      taxonomy[category] = (taxonomy[category] ?? 0) + 1;
+    }
+  }
   const mean = (values: Array<number | null>): number | null => {
     const usable = values.filter((value): value is number => value !== null);
     return usable.length === 0
@@ -51,6 +69,8 @@ export function summarize(
   return {
     model,
     provider,
+    compilerMode,
+    taxonomy,
     generatedAt: new Date().toISOString(),
     totalCases: runs.length,
     parseOkCfl: runs.filter((r) => r.parseOkCfl).length,
@@ -69,10 +89,10 @@ export function renderBenchmarkMarkdown(report: BenchmarkModelReport): string {
   const pct = (value: number | null): string =>
     value === null ? "N/A" : `${(value * 100).toFixed(1)}%`;
   const lines: string[] = [
-    `# Semantic Baseline — ${report.model} (${report.provider})`,
+    `# Semantic Baseline — ${report.model} (${report.provider}, compiler: ${report.compilerMode})`,
     "",
     `- generated_at: ${report.generatedAt}`,
-    `- pipeline: NL -> CFL -> Form IR -> deterministic runtime -> final state`,
+    `- pipeline: NL -> CFL (LLM) -> Form IR (${report.compilerMode === "deterministic" ? "deterministic compiler" : "LLM"}) -> runtime -> final state`,
     "",
     "| Metric | Value |",
     "|---|---|",
@@ -85,6 +105,8 @@ export function renderBenchmarkMarkdown(report: BenchmarkModelReport): string {
     `| Action F1 (mean) | ${pct(report.meanActionF1)} |`,
     `| Field Grounding (mean) | ${pct(report.meanFieldGrounding)} |`,
     `| Mean LLM latency per case | ${report.meanLatencyMs === null ? "N/A" : `${Math.round(report.meanLatencyMs)} ms`} |`,
+    "",
+    `| Failure taxonomy (case-count) | ${Object.entries(report.taxonomy).map(([k, v]) => `${k}=${v}`).join(", ") || "none"} |`,
     "",
     "| Case | Parse CFL/IR | Act P | Act R | Act F1 | Grounding | Final EM | LLM ms | Error |",
     "|---|---|---|---|---|---|---|---|---|",

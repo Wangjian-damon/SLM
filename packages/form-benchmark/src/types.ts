@@ -32,6 +32,8 @@ export interface CflCommand {
   /** REMOVE item identity hint, e.g. {"name": "李四"}. */
   readonly match?: Record<string, unknown>;
   readonly reason?: string;
+  /** REMOVE: explicit index when already known. */
+  readonly index?: number;
   /** True when value is exact and directly usable. */
   readonly exact?: boolean;
 }
@@ -69,6 +71,7 @@ export interface SemanticCaseRun {
   readonly cfl: Cfl | null;
   readonly predictedActions: PredictedActions | null;
   readonly metrics: CaseMetrics;
+  readonly failureCategories: readonly string[];
   readonly error: string | null;
   readonly totalLatencyMs: number;
 }

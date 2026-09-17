@@ -15,14 +15,23 @@ const live = process.env.FORM_BENCH_LIVE === "1";
 describe.skipIf(!live)("live semantic baseline", () => {
   it("runs the end-to-end benchmark and writes the report", { timeout: 3_600_000 }, async () => {
     const config = loadLlmConfigFromEnv();
+    const compilerMode = (process.env.FORM_BENCH_COMPILER ?? "deterministic") === "llm" ? "llm" : "deterministic";
     const llm = createLlmClient(config);
-    const report = await runBenchmark(config.model, config.provider, CANONICAL_CASES, llm);
+    const report = await runBenchmark(
+      config.model,
+      config.provider,
+      CANONICAL_CASES,
+      llm,
+      { compilerMode },
+    );
 
     expect(report.totalCases).toBe(30);
 
     const reportDir = new URL("../reports/", import.meta.url).pathname;
     mkdirSync(reportDir, { recursive: true });
-    const safeModel = config.model.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeModel =
+      config.model.replace(/[^a-zA-Z0-9._-]/g, "_") +
+      (compilerMode === "deterministic" ? "-detcompiler" : "");
     writeFileSync(
       `${reportDir}semantic-baseline-${safeModel}.json`,
       JSON.stringify(report, null, 2),

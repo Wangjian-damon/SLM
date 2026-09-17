@@ -7,9 +7,17 @@ import type { FormAction } from "../../form-runtime/src/ir/types";
 import type { RuntimeContext } from "../../form-runtime/src/runtime/types";
 import type { Cfl, LlmClient, SemanticCaseRun } from "./types";
 import { buildCflMessages, buildIrMessages } from "./prompts";
-import { actionPrf, fieldGrounding } from "./metrics";
+import { actionPrf, classifyActionMismatches, fieldGrounding } from "./metrics";
+import { compileCflToIr } from "./compiler";
 
 const FALLBACK_REFERENCE_DATE = "2026-09-17";
+
+export type CompilerMode = "llm" | "deterministic";
+
+export interface PipelineOptions {
+  /** deterministic: step 2 is pure code (only NL -> CFL uses the LLM). */
+  readonly compilerMode?: CompilerMode;
+}
 
 function extractJson(text: string): unknown {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
@@ -65,7 +73,9 @@ export async function runSemanticCase(
   c: CanonicalCase,
   utterance: string,
   llm: LlmClient,
+  options: PipelineOptions = {},
 ): Promise<SemanticCaseRun> {
+  const compilerMode: CompilerMode = options.compilerMode ?? "deterministic";
   const referenceDate = c.context?.referenceDate ?? FALLBACK_REFERENCE_DATE;
   let parseOkCfl = false;
   let parseOkIr = false;
@@ -79,17 +89,23 @@ export async function runSemanticCase(
     cfl = parseCfl(cflCall.text);
     parseOkCfl = cfl !== null;
     if (!cfl) {
-      return fail(c, utterance, parseOkCfl, parseOkIr, cfl, null, totalLatencyMs, "CFL step did not return valid JSON");
+      return fail(c, utterance, parseOkCfl, parseOkIr, cfl, null, [], totalLatencyMs, "CFL step did not return valid JSON");
     }
 
-    const irCall = await llm.chat(
-      buildIrMessages(cfl, c.schema, normalizeInitialState(c.schema, c.initialState)),
-    );
-    totalLatencyMs += irCall.latencyMs;
-    predictedActions = parseActions(irCall.text);
-    parseOkIr = predictedActions !== null;
-    if (!predictedActions) {
-      return fail(c, utterance, parseOkCfl, parseOkIr, cfl, null, totalLatencyMs, "IR step did not return valid JSON");
+    if (compilerMode === "deterministic") {
+      const compiled = compileCflToIr(cfl, c.schema, normalizeInitialState(c.schema, c.initialState));
+      predictedActions = compiled.actions;
+      parseOkIr = true; // compilation is code; nothing to parse
+    } else {
+      const irCall = await llm.chat(
+        buildIrMessages(cfl, c.schema, normalizeInitialState(c.schema, c.initialState)),
+      );
+      totalLatencyMs += irCall.latencyMs;
+      predictedActions = parseActions(irCall.text);
+      parseOkIr = predictedActions !== null;
+      if (!predictedActions) {
+        return fail(c, utterance, parseOkCfl, parseOkIr, cfl, null, [], totalLatencyMs, "IR step did not return valid JSON");
+      }
     }
 
     const context: RuntimeContext = {
@@ -109,6 +125,9 @@ export async function runSemanticCase(
       fieldGrounding: fieldGrounding(predictedActions, c.schema),
       finalStateExactMatch: deepEqual(predictedRun.nextState, goldenRun.nextState),
     };
+    const failureCategories = metrics.finalStateExactMatch
+      ? []
+      : classifyActionMismatches(predictedActions, [...c.formIR.actions]);
     return {
       caseId: c.id,
       utterance,
@@ -117,6 +136,7 @@ export async function runSemanticCase(
       cfl,
       predictedActions,
       metrics,
+      failureCategories,
       error: null,
       totalLatencyMs,
     };
@@ -128,6 +148,7 @@ export async function runSemanticCase(
       parseOkIr,
       cfl,
       predictedActions,
+      [],
       totalLatencyMs,
       error instanceof Error ? error.message : String(error),
     );
@@ -141,6 +162,7 @@ function fail(
   parseOkIr: boolean,
   cfl: Cfl | null,
   predictedActions: FormAction[] | null,
+  failureCategories: readonly string[],
   totalLatencyMs: number,
   error: string,
 ): SemanticCaseRun {
@@ -158,6 +180,7 @@ function fail(
       fieldGrounding: null,
       finalStateExactMatch: false,
     },
+    failureCategories: parseOkCfl ? failureCategories : ["PARSE_ERROR"],
     error,
     totalLatencyMs,
   };
