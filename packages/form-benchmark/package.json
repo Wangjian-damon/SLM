@@ -1,0 +1,16 @@
+{
+  "name": "@slm-lab/form-benchmark",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end Form Intelligence benchmark: NL -> CFL -> Form IR -> deterministic runtime -> final state (Semantic Baseline V0.1).",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.2",
+    "vitest": "^3.2.4",
+    "@types/node": "^24"
+  }
+}
