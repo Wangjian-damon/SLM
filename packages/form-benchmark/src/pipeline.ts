@@ -84,7 +84,9 @@ export async function runSemanticCase(
   let totalLatencyMs = 0;
 
   try {
-    const cflCall = await llm.chat(buildCflMessages(utterance, referenceDate));
+    const cflCall = await llm.chat(
+      buildCflMessages(utterance, referenceDate, normalizeInitialState(c.schema, c.initialState)),
+    );
     totalLatencyMs += cflCall.latencyMs;
     cfl = parseCfl(cflCall.text);
     parseOkCfl = cfl !== null;

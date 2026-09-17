@@ -26,6 +26,8 @@ export interface BenchmarkModelReport {
 
 export interface BenchmarkOptions {
   readonly compilerMode?: string;
+  /** Alternate utterance corpus (e.g. paraphrase variants). */
+  readonly utterances?: Readonly<Record<string, string>>;
 }
 
 export async function runBenchmark(
@@ -36,9 +38,10 @@ export async function runBenchmark(
   options: BenchmarkOptions = {},
 ): Promise<BenchmarkModelReport> {
   const promptVersion = CFL_PROMPT_VERSION;
+  const utterances = options.utterances ?? UTTERANCES;
   const runs: SemanticCaseRun[] = [];
   for (const c of cases) {
-    const utterance = UTTERANCES[c.id];
+    const utterance = utterances[c.id];
     if (!utterance) {
       throw new Error(`no utterance for case ${c.id}`);
     }

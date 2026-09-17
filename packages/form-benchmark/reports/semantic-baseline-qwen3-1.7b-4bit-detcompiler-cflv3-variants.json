@@ -1,0 +1,1149 @@
+{
+  "model": "qwen3-1.7b-4bit",
+  "provider": "lab",
+  "compilerMode": "deterministic",
+  "promptVersion": "v3",
+  "taxonomy": {
+    "MISSING_ACTION": 3,
+    "WRONG_ACTION_TYPE": 6,
+    "VALUE_MISMATCH": 1,
+    "HALLUCINATED_ACTION": 3
+  },
+  "generatedAt": "2026-09-17T17:22:56.812Z",
+  "totalCases": 30,
+  "parseOkCfl": 30,
+  "parseOkIr": 30,
+  "finalStateExactMatches": 16,
+  "meanActionF1": 0.65,
+  "meanActionPrecision": 0.6724137931034483,
+  "meanActionRecall": 0.65,
+  "meanFieldGrounding": 1,
+  "meanLatencyMs": 2690.1965335666664,
+  "cases": [
+    {
+      "caseId": "C001",
+      "utterance": "我的名字是张三。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "name",
+            "value": "张三",
+            "raw_value": "张三",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "name",
+          "value": "张三",
+          "rawValue": "张三",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 3422.164375
+    },
+    {
+      "caseId": "C002",
+      "utterance": "联系电话 13800138000。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "phone",
+            "value": "13800138000",
+            "raw_value": "13800138000",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "phone",
+          "value": "13800138000",
+          "rawValue": "13800138000",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2747.4581670000002
+    },
+    {
+      "caseId": "C003",
+      "utterance": "我是做前端开发的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": []
+      },
+      "predictedActions": [],
+      "metrics": {
+        "actionPrecision": null,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": null,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "MISSING_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 2218.8555000000006
+    },
+    {
+      "caseId": "C004",
+      "utterance": "公司是字节跳动，帮我登记一下。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "company",
+            "value": "字节跳动",
+            "raw_value": "字节跳动",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "company",
+          "value": "字节跳动",
+          "rawValue": "字节跳动",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 2721.4259999999995
+    },
+    {
+      "caseId": "C005",
+      "utterance": "每个月工资 25000 块。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "monthlyIncome",
+            "value": 25000,
+            "raw_value": "25000",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "monthlyIncome",
+          "value": 25000,
+          "rawValue": "25000",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2701.4500420000004
+    },
+    {
+      "caseId": "C006",
+      "utterance": "我名字要改成张山。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "name",
+            "value": "张山",
+            "raw_value": "张山",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "name",
+          "value": "张山",
+          "rawValue": "张山",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2500.4886669999996
+    },
+    {
+      "caseId": "C007",
+      "utterance": "电话换成 13900139000。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "phone",
+            "value": "13900139000",
+            "raw_value": "13900139000",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "phone",
+          "value": "13900139000",
+          "rawValue": "13900139000",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2819.0862080000006
+    },
+    {
+      "caseId": "C008",
+      "utterance": "换工作了，新公司是字节。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "company",
+            "value": "字节",
+            "raw_value": "字节",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "company",
+          "value": "字节",
+          "rawValue": "字节",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 2729.33525
+    },
+    {
+      "caseId": "C009",
+      "utterance": "把我居住地址删了吧。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "REMOVE",
+            "field": "residentialAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "REMOVE_ITEM",
+          "fieldId": "residentialAddress",
+          "index": -1,
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 2415.016917000001
+    },
+    {
+      "caseId": "C010",
+      "utterance": "联系人里把李四移除。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "REMOVE",
+            "field": "contacts",
+            "match": {
+              "name": "李四"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "REMOVE_ITEM",
+          "fieldId": "contacts",
+          "index": 0,
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2460.791041999997
+    },
+    {
+      "caseId": "C011",
+      "utterance": "月收入差不多两万出头。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "monthlyIncome",
+            "raw_value": "差不多两万",
+            "reason": "APPROXIMATE_VALUE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "monthlyIncome",
+          "rawValue": "差不多两万",
+          "reason": "APPROXIMATE_VALUE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2740.79075
+    },
+    {
+      "caseId": "C012",
+      "utterance": "月薪在 20000 到 30000 这个区间。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "monthlyIncome",
+            "raw_value": "20000到30000",
+            "reason": "RANGE_NOT_EXACT"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "monthlyIncome",
+          "rawValue": "20000到30000",
+          "reason": "RANGE_NOT_EXACT",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2690.440666999999
+    },
+    {
+      "caseId": "C013",
+      "utterance": "帮我把公司填成腾讯科技，全名我不太确定。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "company",
+            "value": "腾讯科技",
+            "raw_value": "腾讯科技",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "company",
+          "value": "腾讯科技",
+          "rawValue": "腾讯科技",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 2549.8201670000017
+    },
+    {
+      "caseId": "C014",
+      "utterance": "去年三月我开始上班的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CONFIRM",
+            "field": "employmentStartDate",
+            "value": "2026-03",
+            "raw_value": "去年三月",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CONFIRM_FIELD",
+          "fieldId": "employmentStartDate",
+          "value": "2026-03",
+          "rawValue": "去年三月",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "VALUE_MISMATCH"
+      ],
+      "error": null,
+      "totalLatencyMs": 2741.1955420000013
+    },
+    {
+      "caseId": "C015",
+      "utterance": "住的地方大概在高新区那边，详细地址还没定。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "大概在高新区那边",
+            "reason": "ADDRESS_INCOMPLETE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "大概在高新区那边",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2601.6746669999993
+    },
+    {
+      "caseId": "C016",
+      "utterance": "公司保持腾讯不变。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "KEEP",
+            "field": "company"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "KEEP_FIELD",
+          "fieldId": "company",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2326.940416999998
+    },
+    {
+      "caseId": "C017",
+      "utterance": "居住地址维持原样，不用改。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "KEEP",
+            "field": "residentialAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "KEEP_FIELD",
+          "fieldId": "residentialAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2448.2635840000003
+    },
+    {
+      "caseId": "C018",
+      "utterance": "电话维持 13800138000 不变。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "KEEP",
+            "field": "phone"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "KEEP_FIELD",
+          "fieldId": "phone",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2569.987958999998
+    },
+    {
+      "caseId": "C019",
+      "utterance": "户口所在地和身份证上的一样。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "KEEP",
+            "field": "hukouAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "KEEP_FIELD",
+          "fieldId": "hukouAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 2422.334667000003
+    },
+    {
+      "caseId": "C020",
+      "utterance": "紧急联系人李四，电话就留我的手机号。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "contacts[name=李四].phone",
+            "value": "13800138000",
+            "raw_value": "13800138000",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "contacts[name=李四].phone",
+          "value": "13800138000",
+          "rawValue": "13800138000",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2764.1709590000028
+    },
+    {
+      "caseId": "C021",
+      "utterance": "身份证号码 510XXXXXXXXXXXXXXX，帮我登记一下。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "idNumber",
+            "value": "510XXXXXXXXXXXXXXX",
+            "raw_value": "510XXXXXXXXXXXXXXX",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idNumber",
+          "value": "510XXXXXXXXXXXXXXX",
+          "rawValue": "510XXXXXXXXXXXXXXX",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2824.8536250000034
+    },
+    {
+      "caseId": "C022",
+      "utterance": "身份证地址就按居住地址那样填。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "idCardAddress",
+            "from_field": "residentialAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idCardAddress",
+          "valueFrom": "residentialAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2571.6852080000026
+    },
+    {
+      "caseId": "C023",
+      "utterance": "月工资三万，一年二十万。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "monthlyIncome",
+            "value": 30000,
+            "raw_value": "三万",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "annualIncome",
+            "value": 200000,
+            "raw_value": "二十万",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "monthlyIncome",
+          "value": 30000,
+          "rawValue": "三万",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "annualIncome",
+          "value": 200000,
+          "rawValue": "二十万",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2892.706041999998
+    },
+    {
+      "caseId": "C024",
+      "utterance": "我现在失业在家，没有工作单位。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "unemployed",
+            "raw_value": "失业在家",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "unemployed",
+          "rawValue": "失业在家",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2694.888957999996
+    },
+    {
+      "caseId": "C025",
+      "utterance": "我算自由职业，不过公司那栏先填腾讯。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "freelance",
+            "raw_value": "自由职业",
+            "exact": true
+          },
+          {
+            "cmd": "CLARIFY",
+            "field": "company",
+            "raw_value": "腾讯",
+            "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "freelance",
+          "rawValue": "自由职业",
+          "source": "USER"
+        },
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "company",
+          "rawValue": "腾讯",
+          "reason": "EMPLOYMENT_SEMANTIC_CONFLICT",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 3016.4738339999967
+    },
+    {
+      "caseId": "C026",
+      "utterance": "加一个紧急联系人，是我配偶。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "APPEND",
+            "field": "contacts",
+            "item": {
+              "relation": "spouse"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "APPEND_ITEM",
+          "fieldId": "contacts",
+          "value": {
+            "relation": "spouse"
+          },
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2429.765750000006
+    },
+    {
+      "caseId": "C027",
+      "utterance": "第二个联系人李四，把他删掉。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "REMOVE",
+            "field": "contacts",
+            "match": {
+              "name": "李四"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "REMOVE_ITEM",
+          "fieldId": "contacts",
+          "index": 1,
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 2569.856832999998
+    },
+    {
+      "caseId": "C028",
+      "utterance": "登记两份工作：一份主业，一份兼职。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employments[primary].monthlyIncome",
+            "value": 0,
+            "raw_value": "一份主业",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "employments[part_time].monthlyIncome",
+            "value": 0,
+            "raw_value": "一份兼职",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employments[primary].monthlyIncome",
+          "value": 0,
+          "rawValue": "一份主业",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employments[part_time].monthlyIncome",
+          "value": 0,
+          "rawValue": "一份兼职",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION",
+        "MISSING_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 3171.0343339999963
+    },
+    {
+      "caseId": "C029",
+      "utterance": "主业的月收入是三万，兼职的那份五千。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "monthlyIncome",
+            "value": 30000,
+            "raw_value": "三万",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "employments[part_time].monthlyIncome",
+            "value": 5000,
+            "raw_value": "五千",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "monthlyIncome",
+          "value": 30000,
+          "rawValue": "三万",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employments[part_time].monthlyIncome",
+          "value": 5000,
+          "rawValue": "五千",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 0.5,
+        "actionF1": 0.5,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION",
+        "MISSING_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 2957.6952919999894
+    },
+    {
+      "caseId": "C030",
+      "utterance": "我在安克创新上班。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "full_time",
+            "raw_value": "在安克创新上班",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "company",
+            "value": "安克创新",
+            "raw_value": "安克创新",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "full_time",
+          "rawValue": "在安克创新上班",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "company",
+          "value": "安克创新",
+          "rawValue": "安克创新",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION",
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 2985.244584
+    }
+  ]
+}

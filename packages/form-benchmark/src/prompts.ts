@@ -13,7 +13,7 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v2.2";
+export const CFL_PROMPT_VERSION = "v3";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
 Convert the user's utterance into a canonical command list (CFL).
@@ -39,6 +39,14 @@ SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
 Known slots: ${SLOTS}
 Known occupation codes (normalize to one): ${OCCUPATION_CODES}
 Known contact relation codes: ${RELATION_CODES}
+
+## Using the current form state (when provided)
+- The state tells you which array items ALREADY EXIST. If the user updates or
+  references an existing item (by name/relation/type), address it with a
+  selector path (e.g. "contacts[name=李四].phone") or COPY — do NOT APPEND a
+  duplicate. APPEND only for items that do not exist in the state.
+- The state is context for the addressing decision ONLY: still emit commands
+  solely for what the utterance expresses.
 
 ## Hard rules
 - EVERY expressed fact yields exactly one command — even a single-fact utterance
@@ -103,9 +111,18 @@ If the reference date matters, today is: {{REFERENCE_DATE}}.`;
 export function buildCflMessages(
   utterance: string,
   referenceDate: string,
+  state?: FormState,
 ): Array<{ role: string; content: string }> {
+  const system = CFL_STEP_SYSTEM.replace("{{REFERENCE_DATE}}", referenceDate);
+  if (state === undefined) {
+    return [
+      { role: "system", content: system },
+      { role: "user", content: `Utterance: ${utterance}` },
+    ];
+  }
+  const stateBlock = `\n\n## Current form state (committed facts; arrays show existing items)\n${JSON.stringify(state)}`;
   return [
-    { role: "system", content: CFL_STEP_SYSTEM.replace("{{REFERENCE_DATE}}", referenceDate) },
+    { role: "system", content: system + stateBlock },
     { role: "user", content: `Utterance: ${utterance}` },
   ];
 }

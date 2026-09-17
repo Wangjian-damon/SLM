@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
 import { createLlmClient, loadLlmConfigFromEnv } from "../src/llm";
 import { renderBenchmarkMarkdown, runBenchmark } from "../src/runner";
+import { UTTERANCE_VARIANTS } from "../src/corpus-variants";
 
 /**
  * Live benchmark (Semantic Baseline V0.1). Gated:
@@ -16,13 +17,14 @@ describe.skipIf(!live)("live semantic baseline", () => {
   it("runs the end-to-end benchmark and writes the report", { timeout: 3_600_000 }, async () => {
     const config = loadLlmConfigFromEnv();
     const compilerMode = (process.env.FORM_BENCH_COMPILER ?? "deterministic") === "llm" ? "llm" : "deterministic";
+    const corpus = (process.env.FORM_BENCH_CORPUS ?? "original") === "variants" ? "variants" : "original";
     const llm = createLlmClient(config);
     const report = await runBenchmark(
       config.model,
       config.provider,
       CANONICAL_CASES,
       llm,
-      { compilerMode },
+      { compilerMode, utterances: corpus === "variants" ? UTTERANCE_VARIANTS : undefined },
     );
 
     expect(report.totalCases).toBe(30);
@@ -32,7 +34,8 @@ describe.skipIf(!live)("live semantic baseline", () => {
     const safeModel =
       config.model.replace(/[^a-zA-Z0-9._-]/g, "_") +
       (compilerMode === "deterministic" ? "-detcompiler" : "") +
-      `-cfl${report.promptVersion}`;
+      `-cfl${report.promptVersion}` +
+      (corpus === "variants" ? "-variants" : "");
     writeFileSync(
       `${reportDir}semantic-baseline-${safeModel}.json`,
       JSON.stringify(report, null, 2),
