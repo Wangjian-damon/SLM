@@ -31,7 +31,8 @@ describe.skipIf(!live)("live semantic baseline", () => {
     mkdirSync(reportDir, { recursive: true });
     const safeModel =
       config.model.replace(/[^a-zA-Z0-9._-]/g, "_") +
-      (compilerMode === "deterministic" ? "-detcompiler" : "");
+      (compilerMode === "deterministic" ? "-detcompiler" : "") +
+      `-cfl${report.promptVersion}`;
     writeFileSync(
       `${reportDir}semantic-baseline-${safeModel}.json`,
       JSON.stringify(report, null, 2),

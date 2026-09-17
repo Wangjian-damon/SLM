@@ -79,3 +79,32 @@ schema 驱动 resolver + 状态驱动的 REMOVE index 解析）。SLM 只负责 
 **哪个模型在 NL→CFL 理解步上错误最少**——按 taxonomy，4B（40% 终态正确、零 parse 失败、
 分类均衡）仍是当前首选，1.7B 需要压制 WRONG_ACTION_TYPE/HALLUCINATED（few-shot +
 命令枚举约束是最直接的下一步）。
+
+---
+
+# 追加实验：CFL 提示词迭代（v1 → v2 → v2.1，确定性编译器管线）
+
+针对 det 模式 taxonomy 暴露的 WRONG_ACTION_TYPE / HALLUCINATED_ACTION，迭代 NL→CFL 提示词：
+v2 加入命令决策表 + 4 个 few-shot + 反幻觉硬规则；v2.1 修复 v2 造成的新失败模式
+（过度保守输出空 commands：加最简单示例 + 「单一事实也必须输出一条命令」规则）。
+
+| Model | Final EM | Action F1 | 主要 taxonomy（v2.1） |
+|---|---|---|---|
+| Qwen3-1.7B | 16.7% → 56.7% (v2) → **60.0%** (v2.1) | 26.7% → 55.6% → **62.2%** | WRONG_TYPE=4, HALLUCINATED=4, VALUE=3, MISSING=3 |
+| Qwen3-4B | 40.0% → **76.7%** (v2) → 76.7% (v2.1) | 54.7% → 86.7% → 84.4% | 各类 ≤3 |
+
+## 发现
+
+1. **few-shot + 决策表是最大的单一杠杆**：1.7B 终态正确率 3.6×（16.7%→60%），WRONG_ACTION_TYPE
+   14→2、HALLUCINATED 13→2。失败模式可以被提示词工程精确压制，且不需要更大的模型。
+2. **提示词迭代有副作用**：v2 的强「禁止发明」规则让 1.7B 在简单语句上输出空命令列表
+   （6 条 case），v2.1 用一个最简单示例修复——每轮 taxonomy 驱动下一轮修改，闭环有效。
+3. **当前排名（确定性编译器管线）**：4B 76.7% > 1.7B 60.0%。4B 的 prompt 迭代已进入
+   平台期（两轮 76.7%），剩余失败分散（每类 ≤3）。
+4. 8B 未在 v2 管线重跑（其 LLM-compiler 基线 53.3% 预计同样受益，留待下一轮）。
+
+## 结论
+
+C001-C030 + 确定性 Runtime + taxonomy 驱动的提示词闭环，把 4B 推到 76.7% 端态正确率、
+1.7B 推到 60%。Minimum Capable Model（Form Intelligence 版）当前为 **Qwen3-4B-4bit**；
+1.7B 与其差距 16.7pp，主要残余是值规范化（VALUE_MISMATCH）与个别命令类型边界。

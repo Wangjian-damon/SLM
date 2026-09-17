@@ -3,11 +3,13 @@ import type { LlmClient } from "./types";
 import type { SemanticCaseRun } from "./types";
 import { runSemanticCase } from "./pipeline";
 import { UTTERANCES } from "./corpus";
+import { CFL_PROMPT_VERSION } from "./prompts";
 
 export interface BenchmarkModelReport {
   readonly model: string;
   readonly provider: string;
   readonly compilerMode: string;
+  readonly promptVersion: string;
   readonly generatedAt: string;
   readonly totalCases: number;
   readonly parseOkCfl: number;
@@ -33,6 +35,7 @@ export async function runBenchmark(
   llm: LlmClient,
   options: BenchmarkOptions = {},
 ): Promise<BenchmarkModelReport> {
+  const promptVersion = CFL_PROMPT_VERSION;
   const runs: SemanticCaseRun[] = [];
   for (const c of cases) {
     const utterance = UTTERANCES[c.id];
@@ -45,7 +48,7 @@ export async function runBenchmark(
       }),
     );
   }
-  return summarize(model, provider, runs);
+  return summarize(model, provider, runs, options.compilerMode === "llm" ? "llm" : "deterministic", promptVersion);
 }
 
 export function summarize(
@@ -53,6 +56,7 @@ export function summarize(
   provider: string,
   runs: readonly SemanticCaseRun[],
   compilerMode: string = "deterministic",
+  promptVersion: string = "v1",
 ): BenchmarkModelReport {
   const taxonomy: Record<string, number> = {};
   for (const run of runs) {
@@ -70,6 +74,7 @@ export function summarize(
     model,
     provider,
     compilerMode,
+    promptVersion,
     taxonomy,
     generatedAt: new Date().toISOString(),
     totalCases: runs.length,
@@ -89,7 +94,7 @@ export function renderBenchmarkMarkdown(report: BenchmarkModelReport): string {
   const pct = (value: number | null): string =>
     value === null ? "N/A" : `${(value * 100).toFixed(1)}%`;
   const lines: string[] = [
-    `# Semantic Baseline — ${report.model} (${report.provider}, compiler: ${report.compilerMode})`,
+    `# Semantic Baseline — ${report.model} (${report.provider}, compiler: ${report.compilerMode}, CFL prompt ${report.promptVersion})`,
     "",
     `- generated_at: ${report.generatedAt}`,
     `- pipeline: NL -> CFL (LLM) -> Form IR (${report.compilerMode === "deterministic" ? "deterministic compiler" : "LLM"}) -> runtime -> final state`,

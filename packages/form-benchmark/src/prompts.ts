@@ -13,30 +13,78 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
-Convert the user's utterance into a canonical command list (CFL). Output ONLY JSON, no explanations, no markdown:
-{"commands": [{"cmd": "...", "field": "...", ...}]}
+export const CFL_PROMPT_VERSION = "v2.1";
 
-Command vocabulary:
-- {"cmd": "SET", "field": "<slot>", "value": <normalized>, "raw_value": <verbatim>, "exact": true}  — user gave an exact usable value (numbers written in Chinese like 两万五 are normalized to numbers, exact: true)
-- {"cmd": "SET", "field": "<slot>", "raw_value": "<verbatim>", "exact": false}  — user gave a value that needs normalization or confirmation later
-- {"cmd": "CLARIFY", "field": "<slot>", "raw_value": <verbatim>, "reason": "APPROXIMATE_VALUE|RANGE_NOT_EXACT|ADDRESS_INCOMPLETE|EMPLOYMENT_SEMANTIC_CONFLICT"}  — user was vague; no usable value
-- {"cmd": "CONFIRM", "field": "<slot>", "value": <normalized>, "raw_value": "<verbatim>"}  — you normalized a fuzzy expression (e.g. relative dates) and the user should confirm
-- {"cmd": "LOOKUP", "field": "company", "lookup_value": "<verbatim company mention>"}  — user mentioned a company by short name/alias that should be resolved
-- {"cmd": "COPY", "field": "<slot>", "from_field": "<slot>"}  — user says one field equals another field
-- {"cmd": "CLEAR", "field": "<slot>"}  — user wants a field emptied
-- {"cmd": "KEEP", "field": "<slot>"}  — user explicitly says a field stays unchanged
-- {"cmd": "APPEND", "field": "<array slot>", "item": {...}}  — add an array item with the properties the user gave
-- {"cmd": "REMOVE", "field": "<array slot>", "match": {<property>: <value>}}  — remove an array item identified by the given properties
+const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
+Convert the user's utterance into a canonical command list (CFL).
+Your ENTIRE response must be exactly one JSON object and nothing else — no prose, no markdown:
+{"commands": [...]}
+
+## Command vocabulary (closed set — use ONLY these cmd values)
+SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
+
+## Which command to choose (decision table — follow strictly)
+1. Company mentioned by name (even short/alias: 字节, 安克, 腾讯科技) -> {"cmd":"LOOKUP","field":"company","lookup_value":"<verbatim>"} — NEVER "SET" company.
+2. Vague quantity ("两万多", "大概三万", "两万到三万") or incomplete address ("高新区附近") -> {"cmd":"CLARIFY","field":"<slot>","raw_value":"<verbatim>","reason":"APPROXIMATE_VALUE|RANGE_NOT_EXACT|ADDRESS_INCOMPLETE"} — NEVER "SET" for a vague value.
+3. Relative date ("去年三月", "上个月") -> {"cmd":"CONFIRM","field":"<slot>","value":"<normalized YYYY-MM>","raw_value":"<verbatim>"} — normalize it, mark for confirmation.
+4. Absolute/already-exact values (numbers you can convert deterministically: 两万五 = 25000) -> {"cmd":"SET","field":"<slot>","value":<normalized>,"raw_value":"<verbatim>","exact":true}.
+5. User says field A equals field B ("户口和身份证一样") -> {"cmd":"COPY","field":"A","from_field":"B"}.
+6. User says a field stays unchanged ("还是腾讯", "不换") -> {"cmd":"KEEP","field":"<slot>"}.
+7. Remove ONE array item ("把李四删了") -> {"cmd":"REMOVE","field":"contacts","match":{"name":"李四"}} — NEVER "CLEAR" an array field for item removal.
+8. Add an array item ("加一个紧急联系人我媳妇") -> {"cmd":"APPEND","field":"contacts","item":{"relation":"spouse"}} with ONLY the properties the user gave.
+9. Everything else with an exact value -> SET.
 
 Known slots: ${SLOTS}
 Known occupation codes (normalize to one): ${OCCUPATION_CODES}
-Known contact relation codes (normalize to one): ${RELATION_CODES}
+Known contact relation codes: ${RELATION_CODES}
 
-Rules:
-1. Cover EVERYTHING the user expressed. Never invent facts the user did not state.
-2. Do NOT emit consequences (e.g. clearing employment fields when unemployed) — the runtime owns those.
-3. If the user references today's date, it is: {{REFERENCE_DATE}}.`;
+## Hard rules
+- EVERY expressed fact yields exactly one command — even a single-fact utterance
+  like a self-introduction produces exactly one SET command. An empty "commands"
+  list is only correct when the user changes nothing at all.
+- ONE command per expressed fact. NEVER emit two commands for the same slot.
+- NEVER emit commands for slots the user did not mention. No completions, no guesses, no related fields.
+- Consequences of commands (e.g. clearing employment fields when unemployed) are handled by the runtime — do NOT emit them.
+- If unsure between SET and CLARIFY, choose CLARIFY.
+- Output exactly one JSON object. Nothing else.
+
+## Examples
+
+Utterance: "我叫李明，手机 13912345678。"
+{"commands": [
+  {"cmd": "SET", "field": "name", "value": "李明", "raw_value": "李明", "exact": true},
+  {"cmd": "SET", "field": "phone", "value": "13912345678", "raw_value": "13912345678", "exact": true}
+]}
+
+Utterance: "我在字节上班，月薪大概两万，家住高新区附近。"
+{"commands": [
+  {"cmd": "LOOKUP", "field": "company", "lookup_value": "字节"},
+  {"cmd": "CLARIFY", "field": "monthlyIncome", "raw_value": "大概两万", "reason": "APPROXIMATE_VALUE"},
+  {"cmd": "CLARIFY", "field": "residentialAddress", "raw_value": "高新区附近", "reason": "ADDRESS_INCOMPLETE"}
+]}
+
+Utterance: "公司还是腾讯不变，户口地址照抄身份证地址，把紧急联系人李四删掉。"
+{"commands": [
+  {"cmd": "KEEP", "field": "company"},
+  {"cmd": "COPY", "field": "hukouAddress", "from_field": "idCardAddress"},
+  {"cmd": "REMOVE", "field": "contacts", "match": {"name": "李四"}}
+]}
+
+Utterance: "我2024年5月入职的，月薪两万五。"
+{"commands": [
+  {"cmd": "SET", "field": "employmentStartDate", "value": "2024-05", "raw_value": "2024年5月", "exact": true},
+  {"cmd": "SET", "field": "monthlyIncome", "value": 25000, "raw_value": "两万五", "exact": true}
+]}
+
+Utterance: "我是自由职业，任职公司那栏先填腾讯吧。"
+{"commands": [
+  {"cmd": "SET", "field": "employmentStatus", "value": "freelance", "raw_value": "自由职业", "exact": true},
+  {"cmd": "CLARIFY", "field": "company", "raw_value": "腾讯", "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"}
+]}
+
+If the reference date matters, today is: {{REFERENCE_DATE}}.`;
+
+
 
 export function buildCflMessages(
   utterance: string,
