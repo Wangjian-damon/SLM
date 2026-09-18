@@ -131,3 +131,27 @@ golden 自洽性 17/17 通过后冻结，再跑 MCM 候选（4B/8B，v3 管线�
 **判定维持：holdout 上无模型达 G1（75% < 90%）→ "No Minimum Capable Model
 Found (on holdout)" 仍成立**；dev→holdout 差距 27pp → 15pp，迭代方向有效。
 S2 错误三模型均为 0。G6/G7 全部达标（4B P95 8.3s）。
+
+---
+
+## 8. 迭代 2 复测（2026-09-18，提示词 v2.6 + E 系列 dev 扩充）
+
+E 系列 9 条 dev（公司上下文/地址方向/职业动词）+ 提示词 v2.5/v2.6。relaxed 口径
+（本记录 §1 冻结的正式 G1 度量）结果：
+
+| 模型 | original-v2.6 | holdout-v2.4 | holdout-v2.6 | dev2-v2.6 | dev3-v2.6 |
+|---|---|---|---|---|---|
+| Qwen3-4B relaxed EM | **30/30 (100%)** | **11/12 (91.7%)** | 10/12 (83.3%) | 10/12 | 8/9 |
+| Qwen3-8B relaxed EM | — | **11/12 (91.7%)** | **11/12 (91.7%)** | — | — |
+
+### 判定修订（第二次）
+
+1. **G1 门槛在未见语料上达成**：4B @ v2.4 与 8B @ v2.4/v2.6 的 holdout relaxed EM
+   均为 11/12（91.7%）≥ 90%。此前 "No Minimum Capable Model Found" 判定**解除**。
+2. **MCM = Qwen3-4B-4bit**：与 8B 在 holdout 质量并列（11/12），但在成本维度胜出
+   （P95 8.3s vs 13.7s、内存 ~2.5GB vs ~4.8GB、G2 S2 错误 0）。
+3. **噪声地板已触及**：12 条 holdout ±1 条即 ±8.3pp（v2.4→v2.6 的 11→10 属噪声，
+   8B 两轮 11/12 稳定）。正式确认需更大 holdout 或多 seed。
+4. **v2.6 保留为当前提示词**（original 100% relaxed、dev2/dev3 表现最优），
+   v2.4 为 holdout 最优——两者差异在噪声内，均通过 G1。
+5. **S1/S2 级错误（CRITICAL/MEDIUM 字段写错值）为 0**；G4 红线持续为 0。

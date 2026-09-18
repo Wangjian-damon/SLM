@@ -1,0 +1,369 @@
+{
+  "model": "qwen3-4b-4bit",
+  "provider": "lab",
+  "compilerMode": "deterministic",
+  "promptVersion": "v2.6",
+  "taxonomy": {
+    "HALLUCINATED_ACTION": 1
+  },
+  "generatedAt": "2026-09-18T03:24:05.607Z",
+  "totalCases": 9,
+  "parseOkCfl": 9,
+  "parseOkIr": 9,
+  "finalStateExactMatches": 8,
+  "meanActionF1": 0.9629629629629629,
+  "meanActionPrecision": 0.9444444444444444,
+  "meanActionRecall": 1,
+  "meanFieldGrounding": 1,
+  "meanLatencyMs": 10971.06763411111,
+  "cases": [
+    {
+      "caseId": "E001",
+      "utterance": "我家住在杭州西湖区，公司是网易。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "residentialAddress",
+            "value": "杭州西湖区",
+            "raw_value": "我家住在杭州西湖区",
+            "exact": true
+          },
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "网易"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "value": "杭州西湖区",
+          "rawValue": "我家住在杭州西湖区",
+          "source": "USER"
+        },
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "网易",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10128.515083
+    },
+    {
+      "caseId": "E002",
+      "utterance": "公司在成都，户口地址是成都高新区天府一街1号。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "成都"
+          },
+          {
+            "cmd": "SET",
+            "field": "hukouAddress",
+            "value": "成都高新区天府一街1号",
+            "raw_value": "成都高新区天府一街1号",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "成都",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "hukouAddress",
+          "value": "成都高新区天府一街1号",
+          "rawValue": "成都高新区天府一街1号",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 11353.643417000001
+    },
+    {
+      "caseId": "E003",
+      "utterance": "我住的地方就是公司旁边，公司在字节跳动。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "公司旁边",
+            "reason": "ADDRESS_INCOMPLETE"
+          },
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "字节跳动"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "公司旁边",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        },
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "字节跳动",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 11108.039583000002
+    },
+    {
+      "caseId": "E004",
+      "utterance": "把身份证地址改成我现在住的地址。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "idCardAddress",
+            "from_field": "residentialAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idCardAddress",
+          "valueFrom": "residentialAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10891.157915999996
+    },
+    {
+      "caseId": "E005",
+      "utterance": "把居住地址改成身份证上的地址。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "residentialAddress",
+            "from_field": "idCardAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 11183.516083000002
+    },
+    {
+      "caseId": "E006",
+      "utterance": "户口地址和身份证地址填一样的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "hukouAddress",
+            "from_field": "idCardAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "hukouAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 11192.853750000002
+    },
+    {
+      "caseId": "E007",
+      "utterance": "我跳槽到字节了。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "字节"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "字节",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 11098.008540999988
+    },
+    {
+      "caseId": "E008",
+      "utterance": "我离职了，下家还没找。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "unemployed",
+            "raw_value": "离职",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "unemployed",
+          "rawValue": "离职",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 11494.552584000005
+    },
+    {
+      "caseId": "E009",
+      "utterance": "我换工作了，从华为跳到中兴。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "中兴"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "中兴",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10289.321750000003
+    }
+  ]
+}

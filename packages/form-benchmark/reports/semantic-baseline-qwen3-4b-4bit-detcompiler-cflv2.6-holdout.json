@@ -1,0 +1,500 @@
+{
+  "model": "qwen3-4b-4bit",
+  "provider": "lab",
+  "compilerMode": "deterministic",
+  "promptVersion": "v2.6",
+  "taxonomy": {
+    "HALLUCINATED_ACTION": 1,
+    "VALUE_MISMATCH": 1
+  },
+  "generatedAt": "2026-09-18T03:33:30.394Z",
+  "totalCases": 12,
+  "parseOkCfl": 12,
+  "parseOkIr": 12,
+  "finalStateExactMatches": 8,
+  "meanActionF1": 0.8888888888888888,
+  "meanActionPrecision": 0.875,
+  "meanActionRecall": 0.9166666666666666,
+  "meanFieldGrounding": 1,
+  "meanLatencyMs": 10140.203718750001,
+  "cases": [
+    {
+      "caseId": "H001",
+      "utterance": "我叫王强，手机 13712345678。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "name",
+            "value": "王强",
+            "raw_value": "王强",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "phone",
+            "value": "13712345678",
+            "raw_value": "13712345678",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "name",
+          "value": "王强",
+          "rawValue": "王强",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "phone",
+          "value": "13712345678",
+          "rawValue": "13712345678",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10880.901042
+    },
+    {
+      "caseId": "H002",
+      "utterance": "身份证号 110101199003078515，帮我录进去。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "idNumber",
+            "value": "110101199003078515",
+            "raw_value": "身份证号 110101199003078515",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idNumber",
+          "value": "110101199003078515",
+          "rawValue": "身份证号 110101199003078515",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10679.138083999998
+    },
+    {
+      "caseId": "H003",
+      "utterance": "我被裁了，现在没有工作。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "unemployed",
+            "raw_value": "被裁了",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "unemployed",
+          "rawValue": "被裁了",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9872.725541000003
+    },
+    {
+      "caseId": "H004",
+      "utterance": "我们公司在唐山，叫冀东水泥。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "冀东水泥"
+          },
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "唐山",
+            "reason": "ADDRESS_INCOMPLETE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "冀东水泥",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "唐山",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 10212.198582999998
+    },
+    {
+      "caseId": "H005",
+      "utterance": "月收入大概八千左右。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "monthlyIncome",
+            "raw_value": "大概八千左右",
+            "reason": "APPROXIMATE_VALUE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "monthlyIncome",
+          "rawValue": "大概八千左右",
+          "reason": "APPROXIMATE_VALUE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9980.149709000005
+    },
+    {
+      "caseId": "H006",
+      "utterance": "电话不用改，户口地址照身份证抄。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "KEEP",
+            "field": "phone"
+          },
+          {
+            "cmd": "COPY",
+            "field": "hukouAddress",
+            "from_field": "idCardAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "KEEP_FIELD",
+          "fieldId": "phone",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "hukouAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9854.779500000004
+    },
+    {
+      "caseId": "H007",
+      "utterance": "加一个紧急联系人：我妈王芳，电话 13500001234。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "APPEND",
+            "field": "contacts",
+            "item": {
+              "name": "王芳",
+              "relation": "parent",
+              "phone": "13500001234"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "APPEND_ITEM",
+          "fieldId": "contacts",
+          "value": {
+            "name": "王芳",
+            "relation": "parent",
+            "phone": "13500001234"
+          },
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10111.514959
+    },
+    {
+      "caseId": "H008",
+      "utterance": "把赵六从紧急联系人里删掉。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "REMOVE",
+            "field": "contacts",
+            "match": {
+              "name": "赵六"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "REMOVE_ITEM",
+          "fieldId": "contacts",
+          "index": 0,
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9788.554499999998
+    },
+    {
+      "caseId": "H009",
+      "utterance": "兼职那份的入职时间是 2023-08。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employments[part_time].employmentStartDate",
+            "value": "2023-08",
+            "raw_value": "2023-08",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employments[part_time].employmentStartDate",
+          "value": "2023-08",
+          "rawValue": "2023-08",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10297.491125
+    },
+    {
+      "caseId": "H010",
+      "utterance": "居住地址改成上海市浦东新区世纪大道100号。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "residentialAddress",
+            "from_field": "idCardAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": 0,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "VALUE_MISMATCH"
+      ],
+      "error": null,
+      "totalLatencyMs": 9794.253708000004
+    },
+    {
+      "caseId": "H011",
+      "utterance": "月薪一万二，年薪十万。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "monthlyIncome",
+            "value": 12000,
+            "raw_value": "月薪一万二",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "annualIncome",
+            "value": 100000,
+            "raw_value": "年薪十万",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "monthlyIncome",
+          "value": 12000,
+          "rawValue": "月薪一万二",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "annualIncome",
+          "value": 100000,
+          "rawValue": "年薪十万",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10590.207540999996
+    },
+    {
+      "caseId": "H012",
+      "utterance": "身份证地址跟我住的地址是一样的，直接填一样的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "idCardAddress",
+            "from_field": "residentialAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idCardAddress",
+          "valueFrom": "residentialAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9620.530333000002
+    }
+  ]
+}

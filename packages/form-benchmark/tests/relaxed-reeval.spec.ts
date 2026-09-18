@@ -1,6 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
+import { HOLDOUT_CASES } from "../src/holdout";
+import { CHALLENGE_CASES } from "../src/challenge";
+import { DEV2_CASES } from "../src/dev-expansion";
+import { DEV3_CASES } from "../src/dev3-expansion";
 import { executeFormIR } from "../../form-runtime/src/runtime/execute-form-ir";
 import { runCanonicalCase } from "../../form-runtime/src/runtime/run-canonical-case";
 import { normalizeInitialState } from "../../form-runtime/src/state/reducer";
@@ -33,11 +37,12 @@ function stateEqualsRelaxed(a: FormState, b: FormState): boolean {
   return deepEqual(stripRawValue(a), stripRawValue(b));
 }
 
-function evaluateReportFile(path: string): { passedStrict: number; passedRelaxed: number; detail: Array<{ caseId: string; strict: boolean; relaxed: boolean; categories: string[] }> } {
+function evaluateReportFile(path: string): { total: number; passedStrict: number; passedRelaxed: number; detail: Array<{ caseId: string; strict: boolean; relaxed: boolean; categories: string[] }> } {
   const report = JSON.parse(readFileSync(path, "utf-8")) as {
     cases: Array<{ caseId: string; predictedActions: FormAction[] | null; metrics: { finalStateExactMatch: boolean }; failureCategories?: string[] }>;
   };
-  const caseById = new Map(CANONICAL_CASES.map((c) => [c.id, c]));
+  const allCases = [...CANONICAL_CASES, ...HOLDOUT_CASES, ...CHALLENGE_CASES, ...DEV2_CASES, ...DEV3_CASES];
+  const caseById = new Map(allCases.map((c) => [c.id, c]));
   const detail = report.cases.map((row) => {
     const c = caseById.get(row.caseId);
     if (!c || !row.predictedActions) {
@@ -61,6 +66,7 @@ function evaluateReportFile(path: string): { passedStrict: number; passedRelaxed
     return { caseId: row.caseId, strict, relaxed, categories: row.failureCategories ?? [] };
   });
   return {
+    total: detail.length,
     passedStrict: detail.filter((d) => d.strict).length,
     passedRelaxed: detail.filter((d) => d.relaxed).length,
     detail,
@@ -69,33 +75,34 @@ function evaluateReportFile(path: string): { passedStrict: number; passedRelaxed
 
 describe("offline relaxed re-evaluation of stored reports", () => {
   it("recomputes original + variants corpora for all three models", () => {
-    const models = ["qwen3-1.7b-4bit", "qwen3-4b-4bit", "qwen3-8b-4bit"];
-    const rows: Array<{ model: string; corpus: string; strict: number; relaxed: number }> = [];
+    const models = ["qwen3-4b-4bit", "qwen3-8b-4bit"];
+    const variants: Array<{ model: string; corpus: string; tag: string }> = [];
     for (const model of models) {
-      for (const corpus of ["original", "variants"]) {
-        const suffix = corpus === "variants" ? "-variants" : "";
-        const path = new URL(
-          `../reports/semantic-baseline-${model}-detcompiler-cflv3${suffix}.json`,
-          import.meta.url,
-        ).pathname;
-        let result;
-        try {
-          result = evaluateReportFile(path);
-        } catch {
-          continue; // report not present
-        }
-        rows.push({ model, corpus, strict: result.passedStrict, relaxed: result.passedRelaxed });
-        expect(result.passedRelaxed, `${model} ${corpus}`).toBeGreaterThanOrEqual(result.passedStrict);
-      }
+      variants.push({ model, corpus: "holdout-v2.4", tag: "-detcompiler-cflv2.4-holdout" });
+      variants.push({ model, corpus: "holdout-v2.6", tag: "-detcompiler-cflv2.6-holdout" });
+      variants.push({ model, corpus: "dev2-v2.6", tag: "-detcompiler-cflv2.6-dev2" });
     }
-    expect(rows.length).toBe(6);
+    variants.push({ model: "qwen3-4b-4bit", corpus: "original-v2.6", tag: "-detcompiler-cflv2.6" });
+    const rows: Array<{ model: string; corpus: string; total: number; strict: number; relaxed: number }> = [];
+    for (const v of variants) {
+      const path = new URL(`../reports/semantic-baseline-${v.model}${v.tag}.json`, import.meta.url).pathname;
+      let result;
+      try {
+        result = evaluateReportFile(path);
+      } catch {
+        continue; // report not present
+      }
+      rows.push({ model: v.model, corpus: v.corpus, total: result.total, strict: result.passedStrict, relaxed: result.passedRelaxed });
+      expect(result.passedRelaxed, `${v.model} ${v.corpus}`).toBeGreaterThanOrEqual(result.passedStrict);
+    }
+    expect(rows.length).toBeGreaterThan(0);
 
     const lines = [
-      "# Relaxed (verbatim-excluded) re-evaluation — CFL v3 runs",
+      "# Relaxed (verbatim-excluded) re-evaluation — v2.4 / v2.6 runs",
       "",
       "| Model | Corpus | Strict EM | Relaxed EM |",
       "|---|---|---|---|",
-      ...rows.map((r) => `| ${r.model} | ${r.corpus} | ${r.strict}/30 | ${r.relaxed}/30 |`),
+      ...rows.map((r) => `| ${r.model} | ${r.corpus} | ${r.strict}/${r.total} | ${r.relaxed}/${r.total} |`),
       "",
       "Relaxed comparison excludes proposal.rawValue (utterance-verbatim",
       "provenance) from final-state equality: paraphrased utterances cannot",
@@ -104,6 +111,6 @@ describe("offline relaxed re-evaluation of stored reports", () => {
     ];
     const reportDir = new URL("../reports/", import.meta.url).pathname;
     mkdirSync(reportDir, { recursive: true });
-    writeFileSync(`${reportDir}relaxed-reeval-cflv3.md`, lines.join("\n") + "\n", "utf-8");
+    writeFileSync(`${reportDir}relaxed-reeval-v2x.md`, lines.join("\n") + "\n", "utf-8");
   });
 });

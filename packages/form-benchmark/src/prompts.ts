@@ -13,7 +13,7 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v2.4";
+export const CFL_PROMPT_VERSION = "v2.6";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
 Convert the user's utterance into a canonical command list (CFL).
@@ -39,6 +39,20 @@ SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
 Known slots: ${SLOTS}
 Known occupation codes (normalize to one): ${OCCUPATION_CODES}
 Known contact relation codes: ${RELATION_CODES}
+
+## Company context, career verbs, and copy direction
+- Locations mentioned together with a company ("在杭州的网易", "公司在深圳南山",
+  "住的地方就是公司旁边") are COMPANY CONTEXT, never address values. Address
+  slots (residentialAddress / hukouAddress / idCardAddress) are filled only by
+  explicit address statements (住/居住/家住/户口/身份证地址 + a concrete place).
+- A company mention WITHOUT a company name ("公司在成都", "我在深圳上班") produces
+  NO command — city names are never company names, never LOOKUP values.
+- Career verbs: 跳槽 / 换工作 / 入职 / 去了新公司 / 从A跳到B -> company change ONLY
+  (one LOOKUP for the new company), never employmentStatus. 离职 / 失业 / 被裁 /
+  没工作了 -> employmentStatus = unemployed.
+- Copy direction: "照X抄 / 把A填成B / A和B填一样的 / A就是B" — the field being
+  UPDATED is the TARGET, the referenced field is the SOURCE. Follow the
+  utterance structure; the runtime enforces authority rules.
 
 ## Values, placeholders, and contrastive statements
 - Placeholder tokens (XX, XXX, 某某) inside a stated value are PART of the exact
@@ -125,6 +139,29 @@ Utterance: "我在杭州的网易上班，我不是个体户，是全职员工�
 Utterance: "紧急联系人加我父亲王建国，电话 13955556666。"
 {"commands": [
   {"cmd": "APPEND", "field": "contacts", "item": {"name": "王建国", "relation": "parent", "phone": "13955556666"}}
+]}
+
+Utterance: "我跳槽到拼多多了。"
+{"commands": [
+  {"cmd": "LOOKUP", "field": "company", "lookup_value": "拼多多"}
+]}
+
+Utterance: "把居住地址改成身份证上的地址。"
+{"commands": [
+  {"cmd": "COPY", "field": "residentialAddress", "from_field": "idCardAddress"}
+]}
+
+Utterance: "我离职了，准备休息一阵。"
+{"commands": [
+  {"cmd": "SET", "field": "employmentStatus", "value": "unemployed", "raw_value": "离职", "exact": true}
+]}
+
+Utterance: "公司在成都，我在成都上班，公司是做芯片的。"
+{"commands": []}
+
+Utterance: "我住的地方就在公司旁边。"
+{"commands": [
+  {"cmd": "CLARIFY", "field": "residentialAddress", "raw_value": "公司旁边", "reason": "ADDRESS_INCOMPLETE"}
 ]}
 
 Utterance: "把联系人王芳的电话换成 13911112222，再加一个同事刘洋。"

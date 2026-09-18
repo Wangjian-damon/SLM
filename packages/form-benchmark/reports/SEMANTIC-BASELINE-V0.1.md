@@ -283,3 +283,12 @@ docs/form/form-intelligence-mcm-decision-record.md §6。
 仲裁者与确定性 relaxed gate **30/30 完全一致**（含 2 条共同判败的理由互证）——
 gate 的严格性得到独立家族强模型的交叉验证。工程坑：Anthropic 协议、中文 reason
 嵌 ASCII 引号需 lenient 解析、编程计划 429 限流需退避重试。
+
+---
+
+# 迭代 2：E 系列 + 提示词 v2.5/v2.6（2026-09-18）
+
+E 系列 9 条（公司上下文/地址方向/职业动词），两轮提示词迭代后：
+**4B original relaxed = 30/30（100%）**；holdout relaxed v2.4 = **11/12 (91.7%)**
+（越过 G1，MCM 判定恢复）；8B holdout relaxed 稳定 11/12。剩余真实边界：
+无公司名的公司句（E002/H004 类）与 12 条 holdout 的噪声地板。

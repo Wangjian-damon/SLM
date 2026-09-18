@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
 import { HOLDOUT_CASES, HOLDOUT_UTTERANCES } from "../src/holdout";
 import { DEV2_CASES, DEV2_UTTERANCES } from "../src/dev-expansion";
+import { DEV3_CASES, DEV3_UTTERANCES } from "../src/dev3-expansion";
 import { CHALLENGE_CASES, CHALLENGE_UTTERANCES } from "../src/challenge";
 import { createLlmClient, loadLlmConfigFromEnv } from "../src/llm";
 import { renderBenchmarkMarkdown, runBenchmark } from "../src/runner";
@@ -24,12 +25,14 @@ describe.skipIf(!live)("live semantic baseline", () => {
       | "original"
       | "variants"
       | "dev2"
+      | "dev3"
       | "holdout"
       | "challenge";
     const corpusConfig = {
       original: { cases: CANONICAL_CASES, utterances: undefined as Readonly<Record<string, string>> | undefined },
       variants: { cases: CANONICAL_CASES, utterances: UTTERANCE_VARIANTS },
       dev2: { cases: DEV2_CASES, utterances: DEV2_UTTERANCES },
+      dev3: { cases: DEV3_CASES, utterances: DEV3_UTTERANCES },
       holdout: { cases: HOLDOUT_CASES, utterances: HOLDOUT_UTTERANCES },
       challenge: { cases: CHALLENGE_CASES, utterances: CHALLENGE_UTTERANCES },
     }[corpus];
