@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
+import { HOLDOUT_CASES, HOLDOUT_UTTERANCES } from "../src/holdout";
+import { CHALLENGE_CASES, CHALLENGE_UTTERANCES } from "../src/challenge";
 import { createLlmClient, loadLlmConfigFromEnv } from "../src/llm";
 import { renderBenchmarkMarkdown, runBenchmark } from "../src/runner";
 import { UTTERANCE_VARIANTS } from "../src/corpus-variants";
@@ -17,17 +19,27 @@ describe.skipIf(!live)("live semantic baseline", () => {
   it("runs the end-to-end benchmark and writes the report", { timeout: 3_600_000 }, async () => {
     const config = loadLlmConfigFromEnv();
     const compilerMode = (process.env.FORM_BENCH_COMPILER ?? "deterministic") === "llm" ? "llm" : "deterministic";
-    const corpus = (process.env.FORM_BENCH_CORPUS ?? "original") === "variants" ? "variants" : "original";
+    const corpus = (process.env.FORM_BENCH_CORPUS ?? "original") as
+      | "original"
+      | "variants"
+      | "holdout"
+      | "challenge";
+    const corpusConfig = {
+      original: { cases: CANONICAL_CASES, utterances: undefined as Readonly<Record<string, string>> | undefined },
+      variants: { cases: CANONICAL_CASES, utterances: UTTERANCE_VARIANTS },
+      holdout: { cases: HOLDOUT_CASES, utterances: HOLDOUT_UTTERANCES },
+      challenge: { cases: CHALLENGE_CASES, utterances: CHALLENGE_UTTERANCES },
+    }[corpus];
     const llm = createLlmClient(config);
     const report = await runBenchmark(
       config.model,
       config.provider,
-      CANONICAL_CASES,
+      corpusConfig.cases,
       llm,
-      { compilerMode, utterances: corpus === "variants" ? UTTERANCE_VARIANTS : undefined },
+      { compilerMode, utterances: corpusConfig.utterances, cases: corpusConfig.cases },
     );
 
-    expect(report.totalCases).toBe(30);
+    expect(report.totalCases).toBe(corpusConfig.cases.length);
 
     const reportDir = new URL("../reports/", import.meta.url).pathname;
     mkdirSync(reportDir, { recursive: true });
@@ -35,7 +47,7 @@ describe.skipIf(!live)("live semantic baseline", () => {
       config.model.replace(/[^a-zA-Z0-9._-]/g, "_") +
       (compilerMode === "deterministic" ? "-detcompiler" : "") +
       `-cfl${report.promptVersion}` +
-      (corpus === "variants" ? "-variants" : "");
+      (corpus !== "original" ? `-${corpus}` : "");
     writeFileSync(
       `${reportDir}semantic-baseline-${safeModel}.json`,
       JSON.stringify(report, null, 2),

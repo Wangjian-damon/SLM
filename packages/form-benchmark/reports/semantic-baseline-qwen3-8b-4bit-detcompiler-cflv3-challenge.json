@@ -1,0 +1,184 @@
+{
+  "model": "qwen3-8b-4bit",
+  "provider": "lab",
+  "compilerMode": "deterministic",
+  "promptVersion": "v3",
+  "taxonomy": {
+    "WRONG_ACTION_TYPE": 1
+  },
+  "generatedAt": "2026-09-18T02:33:43.742Z",
+  "totalCases": 3,
+  "parseOkCfl": 3,
+  "parseOkIr": 3,
+  "finalStateExactMatches": 1,
+  "meanActionF1": 0.8333333333333334,
+  "meanActionPrecision": 0.8333333333333334,
+  "meanActionRecall": 0.8333333333333334,
+  "meanFieldGrounding": 1,
+  "meanLatencyMs": 13553.347722666667,
+  "cases": [
+    {
+      "caseId": "X001",
+      "utterance": "电话先填 13811112222——哎不对，重新说，是 13833334444。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "phone",
+            "value": "13833334444",
+            "raw_value": "13833334444",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "phone",
+          "value": "13833334444",
+          "rawValue": "13833334444",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 14579.286792
+    },
+    {
+      "caseId": "X002",
+      "utterance": "我不是自由职业，我是正式员工，公司是字节。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "employmentStatus",
+            "raw_value": "正式员工",
+            "reason": "CLARIFY_EMPLOYMENT_STATUS"
+          },
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "字节"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "employmentStatus",
+          "rawValue": "正式员工",
+          "reason": "CLARIFY_EMPLOYMENT_STATUS",
+          "source": "USER"
+        },
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "字节",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 0.5,
+        "actionF1": 0.5,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "WRONG_ACTION_TYPE"
+      ],
+      "error": null,
+      "totalLatencyMs": 11448.929834
+    },
+    {
+      "caseId": "X003",
+      "utterance": "我叫李建国，身份证号 110105198806062336，现住北京市海淀区中关村大街1号，月收入一万五。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "name",
+            "value": "李建国",
+            "raw_value": "李建国",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "idNumber",
+            "value": "110105198806062336",
+            "raw_value": "110105198806062336",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "residentialAddress",
+            "value": "北京市海淀区中关村大街1号",
+            "raw_value": "北京市海淀区中关村大街1号",
+            "exact": true
+          },
+          {
+            "cmd": "SET",
+            "field": "monthlyIncome",
+            "value": 15000,
+            "raw_value": "一万五",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "name",
+          "value": "李建国",
+          "rawValue": "李建国",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idNumber",
+          "value": "110105198806062336",
+          "rawValue": "110105198806062336",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "value": "北京市海淀区中关村大街1号",
+          "rawValue": "北京市海淀区中关村大街1号",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "monthlyIncome",
+          "value": 15000,
+          "rawValue": "一万五",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 14631.826542000003
+    }
+  ]
+}

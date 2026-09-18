@@ -249,3 +249,14 @@ FORM_BENCH_JUDGE=1 npx vitest run tests/judge.live.spec.ts
 # 配置：FORM_BENCH_OPENAI_BASE_URL / FORM_BENCH_OPENAI_API_KEY / FORM_BENCH_ARK_MODEL
 # （key 存于仓库根 .env，已 gitignore，不入库）
 ```
+
+---
+
+# 追加实验：Holdout 泛化复测（2026-09-18）
+
+构建从未参与调优的 holdout（12 条）+ challenge（3 条）语料，golden 自洽性 17/17
+通过后冻结，4B/8B 实跑：**均 66.7%**（dev 93.3%/86.7%），challenge 均 33.3%。
+约 27pp 泛化差距确认提示词迭代对 dev 语料存在部分过拟合；失败定性：上下文干扰、
+slot 混淆（身份证 vs 户口，双方向）、关系误抽、否定失效。**MCM 判定修订为
+No Minimum Capable Model Found (on holdout)**，详见
+docs/form/form-intelligence-mcm-decision-record.md §6。

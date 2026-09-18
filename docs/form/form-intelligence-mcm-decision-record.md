@@ -77,3 +77,44 @@
    阈值由业务方复核后生效，本记录提供推导与复算方法。
 4. 复算入口：`packages/form-benchmark/reports/semantic-baseline-*-detcompiler-cflv3.json`
    + `relaxed-reeval` + `arbiter` 报告；`FORM_BENCH_LIVE=1` 可重跑。
+
+---
+
+## 6. 修订（2026-09-18）：Holdout 泛化复测
+
+按 correction plan §6.3，在提示词迭代完成后构建了**从未参与任何调优**的语料：
+holdout 12 条（H001-H012）+ challenge 3 条（X001-X003，撤回/否定/长复合），
+golden 自洽性 17/17 通过后冻结，再跑 MCM 候选（4B/8B，v3 管线）。
+
+### 结果
+
+| 语料 | Qwen3-4B | Qwen3-8B |
+|---|---|---|
+| Dev（30，曾用于调优） | 93.3% | 86.7% |
+| **Holdout（12，未见）** | **66.7%** | **66.7%** |
+| Challenge（3，高难） | 33.3% | 33.3% |
+
+### 失败定性（均为真实理解泛化缺口）
+
+- **上下文干扰**（H004）：「我们公司在唐山，叫冀东水泥」——模型把地名误读为住址，
+  多发一条 CLARIFY residentialAddress。
+- **Slot 混淆**（H012，双模型双方向）：「身份证地址跟住址一样」——4B 抄到
+  hukouAddress，8B 方向反转抄成 residential ← idCard。权威字段拒绝逻辑本身
+  工作正常（REJECT 正确触发）。
+- **关系误抽**（H007，8B）：「我妈王芳」→ relation 误为 spouse。
+- **否定失效**（X002，4B）：「我不是自由职业」未识别否定，误发 CLARIFY。
+
+### 判定修订
+
+依 §9.2：**在未见语料上无模型达到 G1（≥90%）→ V0.1 正式判定修订为
+"No Minimum Capable Model Found (on holdout)"**。Dev 集 93.3% 保留为开发指标；
+约 27pp 的 dev→holdout 差距表明提示词迭代对 30 条 dev 语料存在部分过拟合
+（few-shot 示例与 dev case 模式同源）。
+
+### 下一步（按序）
+
+1. 扩充 dev 语料（重点：干扰句式、slot 相近字段对、否定句），在 dev 上继续迭代
+   提示词；holdout 保持不动，每轮只测一次。
+2. 4B/8B 在 holdout 打平（66.7%）：8B 延迟为 4B 的 1.7 倍，成本维度仍推荐 4B
+   方向，但质量结论以 holdout 复测为准。
+3. challenge 语料证明撤回/否定/复合句是独立失败面，需专项 few-shot。
