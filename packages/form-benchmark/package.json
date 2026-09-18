@@ -6,11 +6,13 @@
   "description": "End-to-end Form Intelligence benchmark: NL -> CFL -> Form IR -> deterministic runtime -> final state (Semantic Baseline V0.1).",
   "scripts": {
     "test": "vitest run",
+    "demo:chat": "tsx demo/chat.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "^24",
+    "tsx": "^4.23.13",
     "typescript": "~5.9.2",
-    "vitest": "^3.2.4",
-    "@types/node": "^24"
+    "vitest": "^3.2.4"
   }
 }

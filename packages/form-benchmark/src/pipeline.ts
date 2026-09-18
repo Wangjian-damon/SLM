@@ -4,7 +4,10 @@ import { runCanonicalCase } from "../../form-runtime/src/runtime/run-canonical-c
 import { normalizeInitialState } from "../../form-runtime/src/state/reducer";
 import { deepEqual } from "../../form-runtime/src/state/deep-equal";
 import type { FormAction } from "../../form-runtime/src/ir/types";
-import type { RuntimeContext } from "../../form-runtime/src/runtime/types";
+import type { FormSchema } from "../../form-runtime/src/schema/types";
+import type { FormState } from "../../form-runtime/src/state/types";
+import type { FormDomainEvent } from "../../form-runtime/src/events/types";
+import type { RuntimeContext, RuntimeDecision } from "../../form-runtime/src/runtime/types";
 import type { Cfl, LlmClient, SemanticCaseRun } from "./types";
 import { buildCflMessages, buildIrMessages } from "./prompts";
 import { actionPrf, classifyActionMismatches, fieldGrounding } from "./metrics";
@@ -17,6 +20,8 @@ export type CompilerMode = "llm" | "deterministic";
 export interface PipelineOptions {
   /** deterministic: step 2 is pure code (only NL -> CFL uses the LLM). */
   readonly compilerMode?: CompilerMode;
+  /** Domain rules for derived transitions (defaults to none). */
+  readonly rules?: readonly import("../../form-runtime/src/rules/types").DomainRule[];
 }
 
 function extractJson(text: string): unknown {
@@ -185,5 +190,75 @@ function fail(
     failureCategories: parseOkCfl ? failureCategories : ["PARSE_ERROR"],
     error,
     totalLatencyMs,
+  };
+}
+
+// -- free-form entry point (demo / product integration) ----------------------
+
+export interface UtteranceRunResult {
+  readonly cfl: Cfl | null;
+  readonly predictedActions: FormAction[] | null;
+  readonly nextState: FormState | null;
+  readonly parseOkCfl: boolean;
+  readonly parseOkIr: boolean;
+  readonly decisions: readonly RuntimeDecision[];
+  readonly events: readonly FormDomainEvent[];
+  readonly error: string | null;
+  readonly latencyMs: number;
+}
+
+/**
+ * General-purpose entry: run ONE free-form utterance against the current
+ * state (no canonical case involved). Used by the interactive demo and by
+ * product integrations. Deterministic compiler mode by default.
+ */
+export async function runUtterance(
+  schema: FormSchema,
+  state: FormState,
+  utterance: string,
+  llm: LlmClient,
+  options: PipelineOptions & { referenceDate?: string } = {},
+): Promise<UtteranceRunResult> {
+  const compilerMode: CompilerMode = options.compilerMode ?? "deterministic";
+  const referenceDate = options.referenceDate ?? FALLBACK_REFERENCE_DATE;
+  const started = performance.now();
+  const cflCall = await llm.chat(
+    buildCflMessages(utterance, referenceDate, normalizeInitialState(schema, state)),
+  );
+  const cfl = parseCfl(cflCall.text);
+  if (!cfl) {
+    return {
+      cfl: null,
+      predictedActions: null,
+      nextState: null,
+      parseOkCfl: false,
+      parseOkIr: false,
+      decisions: [],
+      events: [],
+      error: "CFL step did not return valid JSON",
+      latencyMs: performance.now() - started,
+    };
+  }
+  const compiled = compileCflToIr(cfl, schema, normalizeInitialState(schema, state));
+  const predictedActions = compiled.actions;
+  const context: RuntimeContext = {
+    actor: "demo",
+    correlationId: `u-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    referenceDate,
+  };
+  void compilerMode;
+  const run = executeFormIR(schema, state, { actions: predictedActions }, context, {
+    rules: options.rules,
+  });
+  return {
+    cfl,
+    predictedActions,
+    nextState: run.nextState,
+    parseOkCfl: true,
+    parseOkIr: true,
+    decisions: run.decisions,
+    events: run.events,
+    error: null,
+    latencyMs: performance.now() - started,
   };
 }
