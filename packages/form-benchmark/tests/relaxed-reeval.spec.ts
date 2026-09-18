@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
-import { HOLDOUT_CASES } from "../src/holdout";
+import { HOLDOUT_CASES, HOLDOUT_CASES_2 } from "../src/holdout";
 import { CHALLENGE_CASES } from "../src/challenge";
 import { DEV2_CASES } from "../src/dev-expansion";
 import { DEV3_CASES } from "../src/dev3-expansion";
@@ -41,7 +41,7 @@ function evaluateReportFile(path: string): { total: number; passedStrict: number
   const report = JSON.parse(readFileSync(path, "utf-8")) as {
     cases: Array<{ caseId: string; predictedActions: FormAction[] | null; metrics: { finalStateExactMatch: boolean }; failureCategories?: string[] }>;
   };
-  const allCases = [...CANONICAL_CASES, ...HOLDOUT_CASES, ...CHALLENGE_CASES, ...DEV2_CASES, ...DEV3_CASES];
+  const allCases = [...CANONICAL_CASES, ...HOLDOUT_CASES, ...HOLDOUT_CASES_2, ...CHALLENGE_CASES, ...DEV2_CASES, ...DEV3_CASES];
   const caseById = new Map(allCases.map((c) => [c.id, c]));
   const detail = report.cases.map((row) => {
     const c = caseById.get(row.caseId);

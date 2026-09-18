@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
-import { HOLDOUT_CASES, HOLDOUT_UTTERANCES } from "../src/holdout";
+import { HOLDOUT_CASES_ALL, HOLDOUT_UTTERANCES_ALL } from "../src/holdout";
 import { DEV2_CASES, DEV2_UTTERANCES } from "../src/dev-expansion";
 import { DEV3_CASES, DEV3_UTTERANCES } from "../src/dev3-expansion";
 import { CHALLENGE_CASES, CHALLENGE_UTTERANCES } from "../src/challenge";
@@ -33,7 +33,7 @@ describe.skipIf(!live)("live semantic baseline", () => {
       variants: { cases: CANONICAL_CASES, utterances: UTTERANCE_VARIANTS },
       dev2: { cases: DEV2_CASES, utterances: DEV2_UTTERANCES },
       dev3: { cases: DEV3_CASES, utterances: DEV3_UTTERANCES },
-      holdout: { cases: HOLDOUT_CASES, utterances: HOLDOUT_UTTERANCES },
+      holdout: { cases: HOLDOUT_CASES_ALL, utterances: HOLDOUT_UTTERANCES_ALL },
       challenge: { cases: CHALLENGE_CASES, utterances: CHALLENGE_UTTERANCES },
     }[corpus];
     const llm = createLlmClient(config);
