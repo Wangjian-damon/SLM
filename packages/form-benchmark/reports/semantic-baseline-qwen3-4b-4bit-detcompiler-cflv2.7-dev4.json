@@ -1,0 +1,493 @@
+{
+  "model": "qwen3-4b-4bit",
+  "provider": "lab",
+  "compilerMode": "deterministic",
+  "promptVersion": "v2.7",
+  "taxonomy": {
+    "HALLUCINATED_ACTION": 5
+  },
+  "generatedAt": "2026-09-18T06:38:03.947Z",
+  "totalCases": 12,
+  "parseOkCfl": 12,
+  "parseOkIr": 12,
+  "finalStateExactMatches": 7,
+  "meanActionF1": 0.75,
+  "meanActionPrecision": 0.7083333333333334,
+  "meanActionRecall": 1,
+  "meanFieldGrounding": 1,
+  "meanLatencyMs": 10525.445506833335,
+  "cases": [
+    {
+      "caseId": "F001",
+      "utterance": "我在上海张江上班，公司在哔哩哔哩。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "哔哩哔哩"
+          },
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "上海张江",
+            "reason": "ADDRESS_INCOMPLETE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "哔哩哔哩",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "上海张江",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 11768.575834
+    },
+    {
+      "caseId": "F002",
+      "utterance": "我在南山科技园上班，公司在迅雷。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "迅雷"
+          },
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "南山科技园",
+            "reason": "ADDRESS_INCOMPLETE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "迅雷",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "南山科技园",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 10811.028
+    },
+    {
+      "caseId": "F003",
+      "utterance": "公司在杭州，我住西湖区文三路。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "杭州"
+          },
+          {
+            "cmd": "SET",
+            "field": "residentialAddress",
+            "value": "西湖区文三路",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "杭州",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "value": "西湖区文三路",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 11215.595583000002
+    },
+    {
+      "caseId": "F004",
+      "utterance": "公司在陆家嘴那边。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "陆家嘴那边",
+            "reason": "ADDRESS_INCOMPLETE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "陆家嘴那边",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": null,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 10157.874833000002
+    },
+    {
+      "caseId": "F005",
+      "utterance": "我在浦东上班，公司在世纪大道。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "浦东",
+            "reason": "ADDRESS_INCOMPLETE"
+          },
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "世纪大道"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "浦东",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        },
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "世纪大道",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0,
+        "actionRecall": null,
+        "actionF1": 0,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 10577.863667000005
+    },
+    {
+      "caseId": "F006",
+      "utterance": "我入职时间是 2021 年 1 月。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStartDate",
+            "value": "2021-01",
+            "raw_value": "2021 年 1 月",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStartDate",
+          "value": "2021-01",
+          "rawValue": "2021 年 1 月",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10631.857832999995
+    },
+    {
+      "caseId": "F007",
+      "utterance": "2019 年 6 月 15 号开始上班的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStartDate",
+            "value": "2019-06",
+            "raw_value": "2019 年 6 月 15 号",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStartDate",
+          "value": "2019-06",
+          "rawValue": "2019 年 6 月 15 号",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10695.775040999994
+    },
+    {
+      "caseId": "F008",
+      "utterance": "公司换成了比亚迪。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "比亚迪"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "比亚迪",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9937.987250000006
+    },
+    {
+      "caseId": "F009",
+      "utterance": "从美团换到饿了么了。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "饿了么"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "饿了么",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10018.995332999999
+    },
+    {
+      "caseId": "F010",
+      "utterance": "居住地址改成杭州市西湖区文三路100号。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "residentialAddress",
+            "value": "杭州市西湖区文三路100号",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "value": "杭州市西湖区文三路100号",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10301.629958000005
+    },
+    {
+      "caseId": "F011",
+      "utterance": "把户口地址改成身份证上的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "hukouAddress",
+            "from_field": "idCardAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "hukouAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10177.620167000001
+    },
+    {
+      "caseId": "F012",
+      "utterance": "把居住地址改成户口上的。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "residentialAddress",
+            "from_field": "hukouAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "valueFrom": "hukouAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 10010.542583000002
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { HOLDOUT_CASES, HOLDOUT_CASES_2 } from "../src/holdout";
 import { CHALLENGE_CASES } from "../src/challenge";
 import { DEV2_CASES } from "../src/dev-expansion";
 import { DEV3_CASES } from "../src/dev3-expansion";
+import { DEV4_CASES } from "../src/dev4-expansion";
 import { executeFormIR } from "../../form-runtime/src/runtime/execute-form-ir";
 import { runCanonicalCase } from "../../form-runtime/src/runtime/run-canonical-case";
 import { normalizeInitialState } from "../../form-runtime/src/state/reducer";
@@ -41,7 +42,7 @@ function evaluateReportFile(path: string): { total: number; passedStrict: number
   const report = JSON.parse(readFileSync(path, "utf-8")) as {
     cases: Array<{ caseId: string; predictedActions: FormAction[] | null; metrics: { finalStateExactMatch: boolean }; failureCategories?: string[] }>;
   };
-  const allCases = [...CANONICAL_CASES, ...HOLDOUT_CASES, ...HOLDOUT_CASES_2, ...CHALLENGE_CASES, ...DEV2_CASES, ...DEV3_CASES];
+  const allCases = [...CANONICAL_CASES, ...HOLDOUT_CASES, ...HOLDOUT_CASES_2, ...CHALLENGE_CASES, ...DEV2_CASES, ...DEV3_CASES, ...DEV4_CASES];
   const caseById = new Map(allCases.map((c) => [c.id, c]));
   const detail = report.cases.map((row) => {
     const c = caseById.get(row.caseId);
@@ -80,6 +81,7 @@ describe("offline relaxed re-evaluation of stored reports", () => {
     for (const model of models) {
       variants.push({ model, corpus: "holdout-v2.4", tag: "-detcompiler-cflv2.4-holdout" });
       variants.push({ model, corpus: "holdout-v2.6", tag: "-detcompiler-cflv2.6-holdout" });
+      variants.push({ model, corpus: "holdout-v2.8", tag: "-detcompiler-cflv2.8-holdout" });
       variants.push({ model, corpus: "dev2-v2.6", tag: "-detcompiler-cflv2.6-dev2" });
     }
     variants.push({ model: "qwen3-4b-4bit", corpus: "original-v2.6", tag: "-detcompiler-cflv2.6" });

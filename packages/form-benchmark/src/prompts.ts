@@ -13,7 +13,7 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v2.6";
+export const CFL_PROMPT_VERSION = "v2.8";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
 Convert the user's utterance into a canonical command list (CFL).
@@ -164,6 +164,29 @@ Utterance: "我住的地方就在公司旁边。"
   {"cmd": "CLARIFY", "field": "residentialAddress", "raw_value": "公司旁边", "reason": "ADDRESS_INCOMPLETE"}
 ]}
 
+Utterance: "我在深圳南山区上班，公司在腾讯。"
+{"commands": [
+  {"cmd": "LOOKUP", "field": "company", "lookup_value": "腾讯"}
+]}
+
+Utterance: "公司在陆家嘴那边。"
+{"commands": []}
+
+Utterance: "公司换成了比亚迪。"
+{"commands": [
+  {"cmd": "LOOKUP", "field": "company", "lookup_value": "比亚迪"}
+]}
+
+Utterance: "我入职时间是 2022 年 4 月。"
+{"commands": [
+  {"cmd": "SET", "field": "employmentStartDate", "value": "2022-04", "raw_value": "2022 年 4 月", "exact": true}
+]}
+
+Utterance: "居住地址改成杭州市西湖区文三路100号。"
+{"commands": [
+  {"cmd": "SET", "field": "residentialAddress", "value": "杭州市西湖区文三路100号", "exact": true}
+]}
+
 Utterance: "把联系人王芳的电话换成 13911112222，再加一个同事刘洋。"
 {"commands": [
   {"cmd": "SET", "field": "contacts[name=王芳].phone", "value": "13911112222", "raw_value": "13911112222", "exact": true},
@@ -176,7 +199,13 @@ Utterance: "两份工作：全职那份月薪八千，兼职那份月薪三千�
   {"cmd": "SET", "field": "employments[part_time].monthlyIncome", "value": 3000, "exact": true}
 ]}
 
-If the reference date matters, today is: {{REFERENCE_DATE}}.`;
+If the reference date matters, today is: {{REFERENCE_DATE}}.
+
+FINAL REMINDER (read last): any location word in a company sentence (city /
+district / tech park / street / 那边 / 旁边) is company context — NEVER an
+address value, NEVER a CLARIFY target. Address slots are filled only when the
+user explicitly says 住 / 居住 / 户口地址 / 身份证地址. A place from company
+context with no company name produces NO command.`;
 
 
 
