@@ -6,7 +6,7 @@
   "taxonomy": {
     "HALLUCINATED_ACTION": 1
   },
-  "generatedAt": "2026-09-18T06:50:58.161Z",
+  "generatedAt": "2026-09-18T08:14:06.246Z",
   "totalCases": 30,
   "parseOkCfl": 30,
   "parseOkIr": 30,
@@ -15,7 +15,7 @@
   "meanActionPrecision": 0.9666666666666667,
   "meanActionRecall": 0.9827586206896551,
   "meanFieldGrounding": 1,
-  "meanLatencyMs": 11267.336223566668,
+  "meanLatencyMs": 11389.319830600001,
   "cases": [
     {
       "caseId": "H001",
@@ -65,7 +65,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 13736.896917
+      "totalLatencyMs": 14211.538917
     },
     {
       "caseId": "H002",
@@ -101,7 +101,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 13570.541333
+      "totalLatencyMs": 13568.038291
     },
     {
       "caseId": "H003",
@@ -137,7 +137,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 12437.073707999996
+      "totalLatencyMs": 12537.243041999998
     },
     {
       "caseId": "H004",
@@ -171,7 +171,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 11907.418458
+      "totalLatencyMs": 12175.315834
     },
     {
       "caseId": "H005",
@@ -206,7 +206,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 12333.993959
+      "totalLatencyMs": 12391.205625000002
     },
     {
       "caseId": "H006",
@@ -239,7 +239,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 11817.377915999998
+      "totalLatencyMs": 11696.476374999991
     },
     {
       "caseId": "H007",
@@ -280,7 +280,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 12280.790667000008
+      "totalLatencyMs": 10911.028124999997
     },
     {
       "caseId": "H008",
@@ -315,7 +315,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10381.083333000002
+      "totalLatencyMs": 10749.304290999993
     },
     {
       "caseId": "H009",
@@ -351,7 +351,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10930.475499999986
+      "totalLatencyMs": 11037.338958000008
     },
     {
       "caseId": "H010",
@@ -385,7 +385,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10565.668832999989
+      "totalLatencyMs": 10676.673584000004
     },
     {
       "caseId": "H011",
@@ -435,7 +435,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 11398.615415999986
+      "totalLatencyMs": 12272.21566599999
     },
     {
       "caseId": "H012",
@@ -468,7 +468,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10471.067542000004
+      "totalLatencyMs": 12138.09604199999
     },
     {
       "caseId": "H013",
@@ -518,7 +518,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 11298.075167000003
+      "totalLatencyMs": 13010.202667000005
     },
     {
       "caseId": "H014",
@@ -554,7 +554,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10951.518791999988
+      "totalLatencyMs": 13120.536583000008
     },
     {
       "caseId": "H015",
@@ -585,7 +585,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10113.209750000009
+      "totalLatencyMs": 10397.976749999973
     },
     {
       "caseId": "H016",
@@ -616,7 +616,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10164.710458999994
+      "totalLatencyMs": 10367.73337500001
     },
     {
       "caseId": "H017",
@@ -652,7 +652,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10882.356459000002
+      "totalLatencyMs": 11134.286999999982
     },
     {
       "caseId": "H018",
@@ -686,7 +686,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10214.704291000002
+      "totalLatencyMs": 10490.195791000006
     },
     {
       "caseId": "H019",
@@ -720,7 +720,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10619.768708000018
+      "totalLatencyMs": 10403.247583999997
     },
     {
       "caseId": "H020",
@@ -754,7 +754,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10390.241375000012
+      "totalLatencyMs": 10308.942041000002
     },
     {
       "caseId": "H021",
@@ -790,7 +790,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10658.677458999999
+      "totalLatencyMs": 10584.422667000006
     },
     {
       "caseId": "H022",
@@ -827,7 +827,7 @@
         "HALLUCINATED_ACTION"
       ],
       "error": null,
-      "totalLatencyMs": 10409.28995799998
+      "totalLatencyMs": 10524.44529199999
     },
     {
       "caseId": "H023",
@@ -868,7 +868,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10850.519625000015
+      "totalLatencyMs": 10937.784125000006
     },
     {
       "caseId": "H024",
@@ -905,7 +905,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10221.666125000018
+      "totalLatencyMs": 10446.176167000027
     },
     {
       "caseId": "H025",
@@ -940,7 +940,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10574.304457999999
+      "totalLatencyMs": 10972.402084000001
     },
     {
       "caseId": "H026",
@@ -976,7 +976,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 10918.889375000028
+      "totalLatencyMs": 10929.22329200001
     },
     {
       "caseId": "H027",
@@ -1026,7 +1026,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 11843.386375000002
+      "totalLatencyMs": 12214.503208999988
     },
     {
       "caseId": "H028",
@@ -1062,7 +1062,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 11642.845082999964
+      "totalLatencyMs": 10644.640458000009
     },
     {
       "caseId": "H029",
@@ -1095,7 +1095,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 12244.150458000018
+      "totalLatencyMs": 10418.747875000001
     },
     {
       "caseId": "H030",
@@ -1128,7 +1128,7 @@
       },
       "failureCategories": [],
       "error": null,
-      "totalLatencyMs": 12190.769207999983
+      "totalLatencyMs": 10409.653208000003
     }
   ]
 }

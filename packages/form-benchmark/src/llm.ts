@@ -10,6 +10,9 @@ export interface BenchmarkLlmConfig {
   readonly openaiBaseUrl?: string;
   readonly openaiApiKey?: string;
   readonly timeoutMs?: number;
+  /** Sampling temperature (default 0). Seed makes runs replayable. */
+  readonly temperature?: number;
+  readonly seed?: number;
 }
 
 export function loadLlmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): BenchmarkLlmConfig {
@@ -21,6 +24,8 @@ export function loadLlmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Benc
     openaiBaseUrl: env.FORM_BENCH_OPENAI_BASE_URL,
     openaiApiKey: env.FORM_BENCH_OPENAI_API_KEY,
     timeoutMs: 180_000,
+    temperature: env.FORM_BENCH_TEMPERATURE ? Number(env.FORM_BENCH_TEMPERATURE) : 0,
+    seed: env.FORM_BENCH_SEED ? Number(env.FORM_BENCH_SEED) : undefined,
   };
 }
 
@@ -67,7 +72,12 @@ export function createLlmClient(config: BenchmarkLlmConfig): LlmClient {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages, max_tokens: 700, temperature: 0 }),
+            body: JSON.stringify({
+              messages,
+              max_tokens: 700,
+              temperature: config.temperature ?? 0,
+              seed: config.seed,
+            }),
           },
           timeoutMs,
         );

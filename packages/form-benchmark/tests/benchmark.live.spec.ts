@@ -52,11 +52,15 @@ describe.skipIf(!live)("live semantic baseline", () => {
 
     const reportDir = new URL("../reports/", import.meta.url).pathname;
     mkdirSync(reportDir, { recursive: true });
+    const sampling =
+      (process.env.FORM_BENCH_TEMPERATURE ? `-t${process.env.FORM_BENCH_TEMPERATURE}` : "") +
+      (process.env.FORM_BENCH_SEED ? `-s${process.env.FORM_BENCH_SEED}` : "");
     const safeModel =
       config.model.replace(/[^a-zA-Z0-9._-]/g, "_") +
       (compilerMode === "deterministic" ? "-detcompiler" : "") +
       `-cfl${report.promptVersion}` +
-      (corpus !== "original" ? `-${corpus}` : "");
+      (corpus !== "original" ? `-${corpus}` : "") +
+      sampling;
     writeFileSync(
       `${reportDir}semantic-baseline-${safeModel}.json`,
       JSON.stringify(report, null, 2),
