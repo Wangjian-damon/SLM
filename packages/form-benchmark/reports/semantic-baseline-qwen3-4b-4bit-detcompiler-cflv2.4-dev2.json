@@ -1,0 +1,496 @@
+{
+  "model": "qwen3-4b-4bit",
+  "provider": "lab",
+  "compilerMode": "deterministic",
+  "promptVersion": "v2.4",
+  "taxonomy": {
+    "HALLUCINATED_ACTION": 2
+  },
+  "generatedAt": "2026-09-18T03:02:50.195Z",
+  "totalCases": 12,
+  "parseOkCfl": 12,
+  "parseOkIr": 12,
+  "finalStateExactMatches": 9,
+  "meanActionF1": 0.9166666666666666,
+  "meanActionPrecision": 0.875,
+  "meanActionRecall": 1,
+  "meanFieldGrounding": 1,
+  "meanLatencyMs": 8962.709784666664,
+  "cases": [
+    {
+      "caseId": "D001",
+      "utterance": "我在杭州的阿里上班。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "阿里"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "阿里",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 8812.633291
+    },
+    {
+      "caseId": "D002",
+      "utterance": "公司在深圳南山，名字是华为。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "华为"
+          },
+          {
+            "cmd": "CLARIFY",
+            "field": "residentialAddress",
+            "raw_value": "深圳南山",
+            "reason": "ADDRESS_INCOMPLETE"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "华为",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "CLARIFY_FIELD",
+          "fieldId": "residentialAddress",
+          "rawValue": "深圳南山",
+          "reason": "ADDRESS_INCOMPLETE",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 8338.949083000001
+    },
+    {
+      "caseId": "D003",
+      "utterance": "我媳妇在阿里上班，我自己在字节。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "字节"
+          },
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "阿里",
+            "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "字节",
+          "resolver": "company_resolver",
+          "source": "USER"
+        },
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "阿里",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 8673.200084
+    },
+    {
+      "caseId": "D004",
+      "utterance": "我的户口迁到北京了，现在户口地址是北京市东城区XX。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "hukouAddress",
+            "value": "北京市东城区XX",
+            "raw_value": "北京市东城区XX",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "hukouAddress",
+          "value": "北京市东城区XX",
+          "rawValue": "北京市东城区XX",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 8234.241375000001
+    },
+    {
+      "caseId": "D005",
+      "utterance": "身份证地址和户口本地址不一样，身份证地址是上海市徐汇区XX，帮我更新一下。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "hukouAddress",
+            "from_field": "idCardAddress"
+          },
+          {
+            "cmd": "SET",
+            "field": "idCardAddress",
+            "value": "上海市徐汇区XX",
+            "raw_value": "上海市徐汇区XX",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "hukouAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        },
+        {
+          "type": "SET_FIELD",
+          "fieldId": "idCardAddress",
+          "value": "上海市徐汇区XX",
+          "rawValue": "上海市徐汇区XX",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 0.5,
+        "actionRecall": 1,
+        "actionF1": 0.6666666666666666,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": false
+      },
+      "failureCategories": [
+        "HALLUCINATED_ACTION"
+      ],
+      "error": null,
+      "totalLatencyMs": 9168.566958000003
+    },
+    {
+      "caseId": "D006",
+      "utterance": "居住地址就是身份证上的地址。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "COPY",
+            "field": "residentialAddress",
+            "from_field": "idCardAddress"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "residentialAddress",
+          "valueFrom": "idCardAddress",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 8193.170417000001
+    },
+    {
+      "caseId": "D007",
+      "utterance": "加紧急联系人，我爸李大山，电话 13877776666。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "APPEND",
+            "field": "contacts",
+            "item": {
+              "name": "李大山",
+              "relation": "parent",
+              "phone": "13877776666"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "APPEND_ITEM",
+          "fieldId": "contacts",
+          "value": {
+            "name": "李大山",
+            "relation": "parent",
+            "phone": "13877776666"
+          },
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9737.086166999994
+    },
+    {
+      "caseId": "D008",
+      "utterance": "紧急联系人加我媳妇周莉。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "APPEND",
+            "field": "contacts",
+            "item": {
+              "name": "周莉",
+              "relation": "spouse"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "APPEND_ITEM",
+          "fieldId": "contacts",
+          "value": {
+            "name": "周莉",
+            "relation": "spouse"
+          },
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9365.760917
+    },
+    {
+      "caseId": "D009",
+      "utterance": "加一个同事刘洋当紧急联系人，电话 13900009999。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "APPEND",
+            "field": "contacts",
+            "item": {
+              "name": "刘洋",
+              "relation": "colleague",
+              "phone": "13900009999"
+            }
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "APPEND_ITEM",
+          "fieldId": "contacts",
+          "value": {
+            "name": "刘洋",
+            "relation": "colleague",
+            "phone": "13900009999"
+          },
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9721.620749999987
+    },
+    {
+      "caseId": "D010",
+      "utterance": "我不是个体户，我是正式员工。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "employed",
+            "raw_value": "正式员工",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "employed",
+          "rawValue": "正式员工",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9171.763582999993
+    },
+    {
+      "caseId": "D011",
+      "utterance": "公司不是腾讯，是京东。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "LOOKUP",
+            "field": "company",
+            "lookup_value": "京东"
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "FETCH_FIELD",
+          "fieldId": "company",
+          "rawValue": "京东",
+          "resolver": "company_resolver",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 8919.331374999994
+    },
+    {
+      "caseId": "D012",
+      "utterance": "我还没有失业呢，我还在职。",
+      "parseOkCfl": true,
+      "parseOkIr": true,
+      "cfl": {
+        "commands": [
+          {
+            "cmd": "SET",
+            "field": "employmentStatus",
+            "value": "employed",
+            "raw_value": "在職",
+            "exact": true
+          }
+        ]
+      },
+      "predictedActions": [
+        {
+          "type": "SET_FIELD",
+          "fieldId": "employmentStatus",
+          "value": "employed",
+          "rawValue": "在職",
+          "source": "USER"
+        }
+      ],
+      "metrics": {
+        "actionPrecision": 1,
+        "actionRecall": 1,
+        "actionF1": 1,
+        "fieldGrounding": 1,
+        "finalStateExactMatch": true
+      },
+      "failureCategories": [],
+      "error": null,
+      "totalLatencyMs": 9216.193415999995
+    }
+  ]
+}

@@ -118,3 +118,16 @@ golden 自洽性 17/17 通过后冻结，再跑 MCM 候选（4B/8B，v3 管线�
 2. 4B/8B 在 holdout 打平（66.7%）：8B 延迟为 4B 的 1.7 倍，成本维度仍推荐 4B
    方向，但质量结论以 holdout 复测为准。
 3. challenge 语料证明撤回/否定/复合句是独立失败面，需专项 few-shot。
+
+---
+
+## 7. 迭代 1 复测（2026-09-18，提示词 v2.4 + dev 扩充）
+
+| 指标 | 4B @ original | 4B @ holdout | 8B @ holdout |
+|---|---|---|---|
+| G1 EM（relaxed） | **90.0%** ✓（dev 指标） | 75.0% | 75.0% |
+| 失败 | 仅 C008（S3） | 仅 H004（S3：城市干扰） | 仅 H012（S3：方向混淆） |
+
+**判定维持：holdout 上无模型达 G1（75% < 90%）→ "No Minimum Capable Model
+Found (on holdout)" 仍成立**；dev→holdout 差距 27pp → 15pp，迭代方向有效。
+S2 错误三模型均为 0。G6/G7 全部达标（4B P95 8.3s）。

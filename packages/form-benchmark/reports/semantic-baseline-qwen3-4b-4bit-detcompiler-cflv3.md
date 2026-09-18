@@ -1,6 +1,6 @@
 # Semantic Baseline — qwen3-4b-4bit (lab, compiler: deterministic, CFL prompt v3)
 
-- generated_at: 2026-09-17T17:03:23.784Z
+- generated_at: 2026-09-18T02:56:16.654Z
 - pipeline: NL -> CFL (LLM) -> Form IR (deterministic compiler) -> runtime -> final state
 
 | Metric | Value |
@@ -8,47 +8,47 @@
 | Cases | 30 |
 | CFL parse ok | 30 |
 | IR parse ok | 30 |
-| Final State Exact Match | 26 (86.7%) |
-| Action Precision (mean) | 91.7% |
+| Final State Exact Match | 27 (90.0%) |
+| Action Precision (mean) | 93.3% |
 | Action Recall (mean) | 93.3% |
-| Action F1 (mean) | 92.2% |
+| Action F1 (mean) | 93.3% |
 | Field Grounding (mean) | 100.0% |
-| Mean LLM latency per case | 7470 ms |
+| Mean LLM latency per case | 7819 ms |
 
-| Failure taxonomy (case-count) | HALLUCINATED_ACTION=1, VALUE_MISMATCH=1 |
+| Failure taxonomy (case-count) | HALLUCINATED_ACTION=1, WRONG_ACTION_TYPE=1 |
 
 | Case | Parse CFL/IR | Act P | Act R | Act F1 | Grounding | Final EM | LLM ms | Error |
 |---|---|---|---|---|---|---|---|---|
-| C001 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8707 |  |
-| C002 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7918 |  |
-| C003 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7279 |  |
-| C004 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7069 |  |
-| C005 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7337 |  |
-| C006 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7297 |  |
-| C007 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7846 |  |
-| C008 | ok/ok | 50.0% | 100.0% | 66.7% | 100.0% | MISS | 7989 |  |
-| C009 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 6908 |  |
-| C010 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7210 |  |
-| C011 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7344 |  |
-| C012 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MISS | 7319 |  |
-| C013 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7176 |  |
-| C014 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7417 |  |
-| C015 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7324 |  |
-| C016 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 6857 |  |
-| C017 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 6908 |  |
-| C018 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 6961 |  |
-| C019 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7245 |  |
-| C020 | ok/ok | 0.0% | 0.0% | 0.0% | 100.0% | MATCH | 8014 |  |
-| C021 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MISS | 7435 |  |
-| C022 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7226 |  |
-| C023 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8322 |  |
-| C024 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7453 |  |
-| C025 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8220 |  |
-| C026 | ok/ok | 0.0% | 0.0% | 0.0% | 100.0% | MISS | 7176 |  |
-| C027 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7201 |  |
-| C028 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7710 |  |
-| C029 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8261 |  |
-| C030 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 6962 |  |
+| C001 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8528 |  |
+| C002 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7755 |  |
+| C003 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7472 |  |
+| C004 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7206 |  |
+| C005 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7496 |  |
+| C006 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7461 |  |
+| C007 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7861 |  |
+| C008 | ok/ok | 0.0% | 0.0% | 0.0% | 100.0% | MISS | 7908 |  |
+| C009 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7040 |  |
+| C010 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7322 |  |
+| C011 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7751 |  |
+| C012 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MISS | 7658 |  |
+| C013 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7270 |  |
+| C014 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8919 |  |
+| C015 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8112 |  |
+| C016 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7659 |  |
+| C017 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7439 |  |
+| C018 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7212 |  |
+| C019 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7274 |  |
+| C020 | ok/ok | 0.0% | 0.0% | 0.0% | 100.0% | MATCH | 7892 |  |
+| C021 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MISS | 7644 |  |
+| C022 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7339 |  |
+| C023 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8534 |  |
+| C024 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7883 |  |
+| C025 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 9052 |  |
+| C026 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7394 |  |
+| C027 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7469 |  |
+| C028 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 9456 |  |
+| C029 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 8962 |  |
+| C030 | ok/ok | 100.0% | 100.0% | 100.0% | 100.0% | MATCH | 7590 |  |
 
 Notes: Action P/R/F1 compare predicted vs golden Form IR by multiset of
 semantic signatures (type, fieldId, value, valueFrom, resolver, index, reason);

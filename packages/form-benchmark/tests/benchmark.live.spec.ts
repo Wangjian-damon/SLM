@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CANONICAL_CASES } from "../../form-runtime/cases";
 import { HOLDOUT_CASES, HOLDOUT_UTTERANCES } from "../src/holdout";
+import { DEV2_CASES, DEV2_UTTERANCES } from "../src/dev-expansion";
 import { CHALLENGE_CASES, CHALLENGE_UTTERANCES } from "../src/challenge";
 import { createLlmClient, loadLlmConfigFromEnv } from "../src/llm";
 import { renderBenchmarkMarkdown, runBenchmark } from "../src/runner";
@@ -22,11 +23,13 @@ describe.skipIf(!live)("live semantic baseline", () => {
     const corpus = (process.env.FORM_BENCH_CORPUS ?? "original") as
       | "original"
       | "variants"
+      | "dev2"
       | "holdout"
       | "challenge";
     const corpusConfig = {
       original: { cases: CANONICAL_CASES, utterances: undefined as Readonly<Record<string, string>> | undefined },
       variants: { cases: CANONICAL_CASES, utterances: UTTERANCE_VARIANTS },
+      dev2: { cases: DEV2_CASES, utterances: DEV2_UTTERANCES },
       holdout: { cases: HOLDOUT_CASES, utterances: HOLDOUT_UTTERANCES },
       challenge: { cases: CHALLENGE_CASES, utterances: CHALLENGE_UTTERANCES },
     }[corpus];

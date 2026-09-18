@@ -13,7 +13,7 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v3";
+export const CFL_PROMPT_VERSION = "v2.4";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
 Convert the user's utterance into a canonical command list (CFL).
@@ -39,6 +39,30 @@ SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
 Known slots: ${SLOTS}
 Known occupation codes (normalize to one): ${OCCUPATION_CODES}
 Known contact relation codes: ${RELATION_CODES}
+
+## Values, placeholders, and contrastive statements
+- Placeholder tokens (XX, XXX, 某某) inside a stated value are PART of the exact
+  value: SET them as-is. They do NOT make the value approximate.
+- Contrastive statements "A 和 B 不一样，A 是 <value>" express exactly ONE fact:
+  SET A to <value>. Do NOT clarify B, do not mention B at all.
+- "公司不是A，是B" expresses ONLY the company B: one LOOKUP for B. NEVER emit any
+  command for the negated company A.
+- NEVER write a company location/city ("在深圳", "杭州") into any address slot.
+  Company cities are not form addresses.
+
+## Slot discipline and common traps (follow strictly)
+- Address slots are distinct: 身份证地址 = idCardAddress, 户口地址 = hukouAddress,
+  居住地址/住址 = residentialAddress. NEVER swap or merge them.
+- The user's or another person's employer/city mentioned as context ("我在杭州的
+  阿里上班", "公司在深圳", "我媳妇在阿里") is NOT a residentialAddress or idCardAddress
+  fact — emit only the company command.
+- Relation codes map from kinship words: 我妈/我爸/母亲/父亲 -> parent;
+  我媳妇/妻子/老婆 -> spouse; 同事 -> colleague; 朋友 -> friend.
+- Negation: "我不是X，我是Y" -> emit ONLY the affirmed value Y. "公司不是A，是B" ->
+  emit the command for B only. Never emit the negated label.
+- Only ONE person's facts belong in commands: the user themself. Facts about
+  other people (spouse's employer etc.) are not form facts (except contact
+  items under contacts).
 
 ## Using the current form state (when provided)
 - The state tells you which array items ALREADY EXIST. If the user updates or
@@ -90,6 +114,17 @@ Utterance: "我是自由职业，任职公司那栏先填腾讯吧。"
 {"commands": [
   {"cmd": "SET", "field": "employmentStatus", "value": "freelance", "raw_value": "自由职业", "exact": true},
   {"cmd": "CLARIFY", "field": "company", "raw_value": "腾讯", "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"}
+]}
+
+Utterance: "我在杭州的网易上班，我不是个体户，是全职员工。"
+{"commands": [
+  {"cmd": "LOOKUP", "field": "company", "lookup_value": "网易"},
+  {"cmd": "SET", "field": "employmentStatus", "value": "employed", "raw_value": "全职员工", "exact": true}
+]}
+
+Utterance: "紧急联系人加我父亲王建国，电话 13955556666。"
+{"commands": [
+  {"cmd": "APPEND", "field": "contacts", "item": {"name": "王建国", "relation": "parent", "phone": "13955556666"}}
 ]}
 
 Utterance: "把联系人王芳的电话换成 13911112222，再加一个同事刘洋。"

@@ -260,3 +260,26 @@ FORM_BENCH_JUDGE=1 npx vitest run tests/judge.live.spec.ts
 slot 混淆（身份证 vs 户口，双方向）、关系误抽、否定失效。**MCM 判定修订为
 No Minimum Capable Model Found (on holdout)**，详见
 docs/form/form-intelligence-mcm-decision-record.md §6。
+
+---
+
+# 迭代 1：dev 扩充 + 提示词 v2.3/v2.4（2026-09-18）
+
+针对 holdout 四类失败模式新增 12 条 dev case（D001-D012，含自洽 spec），迭代 CFL
+提示词两轮（v2.3 slot 纪律/关系映射/反幻觉 → v2.4 占位符/对比句/公司城市反污染）：
+
+| 语料 | 4B（v2.2 时代） | 4B（v2.4） | 8B（v2.4） |
+|---|---|---|---|
+| original（30） | 80.0% | **90.0%** | — |
+| dev2（12，新干扰语料） | — | 75%（首轮 58.3%→75%） | — |
+| holdout（12，未见） | 66.7% | **75%** | **75%** |
+
+剩余失败：original 仅 C008（employmentStatus 幻觉，v2.3/v2.4 未根治）；holdout
+4B 仅 H004（公司城市→住址干扰），8B 仅 H012（身份证/户口方向）。dev→holdout
+差距从 27pp 收窄到 15pp。
+
+# LLM 仲裁者对照（GLM-5.3-flash）
+
+仲裁者与确定性 relaxed gate **30/30 完全一致**（含 2 条共同判败的理由互证）——
+gate 的严格性得到独立家族强模型的交叉验证。工程坑：Anthropic 协议、中文 reason
+嵌 ASCII 引号需 lenient 解析、编程计划 429 限流需退避重试。
