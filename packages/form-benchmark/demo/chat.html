@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>信贷表单对话 Demo</title>
+<style>
+  :root { --border:#e5e7eb; --muted:#6b7280; --accent:#2563eb; --ok:#16a34a; --warn:#b45309; --bad:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:14px; background:#f9fafb; color:#111827; }
+  .wrap { max-width:1000px; margin:0 auto; padding:16px; display:grid; grid-template-columns:1fr 340px; gap:16px; }
+  header { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; }
+  .model-tag { color:var(--muted); font-family:ui-monospace,monospace; font-size:12px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:12px; }
+  #chat { height:560px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:8px 10px; border-radius:8px; white-space:pre-wrap; }
+  .user { background:#eff6ff; align-self:flex-end; max-width:85%; }
+  .bot { background:#f3f4f6; align-self:flex-start; max-width:100%; font-size:13px; }
+  .bot .applied { color:var(--ok); }
+  .bot .rejected { color:var(--bad); }
+  .input-row { display:flex; gap:8px; margin-top:10px; }
+  input { flex:1; padding:10px; border:1px solid var(--border); border-radius:8px; font:inherit; }
+  button { padding:10px 16px; border:1px solid var(--border); border-radius:8px; background:#fff; cursor:pointer; font:inherit; }
+  button:disabled { opacity:.5; cursor:default; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  h2 { font-size:14px; margin:0 0 8px; }
+  .field { padding:6px 0; border-bottom:1px dashed var(--border); font-size:13px; }
+  .field:last-child { border-bottom:none; }
+  .field .fid { font-family:ui-monospace,monospace; font-weight:600; }
+  .field .val { font-family:ui-monospace,monospace; color:#111827; }
+  .status { font-size:11px; padding:1px 6px; border-radius:999px; margin-left:6px; }
+  .st-FILLED,.st-CONFIRMED { background:#dcfce7; color:#166534; }
+  .st-CONFIRM_REQUIRED,.st-CLARIFY_REQUIRED { background:#fef3c7; color:#92400e; }
+  .st-RESOLVING { background:#e0e7ff; color:#3730a3; }
+  .hint { color:var(--muted); font-size:12px; margin:8px 0 0; }
+  .typing { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>信贷表单对话 Demo</h1>
+    <span class="model-tag" id="modelTag">加载中…</span>
+  </header>
+  <section class="card">
+    <div id="chat"></div>
+    <div class="input-row">
+      <input id="input" placeholder="例如：我叫王强，月薪两万五" autocomplete="off" />
+      <button id="send" class="primary">发送</button>
+    </div>
+    <p class="hint">示例：我叫王强 / 我月薪两万五 / 我失业了 / 身份证号 110105198806062336</p>
+  </section>
+  <aside class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>表单状态</h2>
+      <button id="reset" style="padding:4px 10px; font-size:12px;">重置</button>
+    </div>
+    <div id="fields"></div>
+  </aside>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const chat = $("chat"), fieldsEl = $("fields"), input = $("input"), send = $("send");
+  let busy = false;
+
+  function addMessage(html, cls) {
+    const el = document.createElement("div");
+    el.className = "msg " + cls;
+    el.innerHTML = html;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function statusClass(status) { return "st-" + status; }
+
+  function renderFields(fields) {
+    fieldsEl.innerHTML = "";
+    if (!fields.length) {
+      fieldsEl.innerHTML = '<div class="hint">（空）</div>';
+      return;
+    }
+    for (const f of fields) {
+      const row = document.createElement("div");
+      row.className = "field";
+      let valueText = "";
+      if (f.value !== undefined) valueText = '<span class="val">' + esc(JSON.stringify(f.value)) + "</span>";
+      else if (f.pendingValue !== undefined) valueText = '<span class="val">待确认: ' + esc(JSON.stringify(f.pendingValue)) + "</span>";
+      if (f.rawValue !== undefined) valueText += ' <span style="color:var(--muted)">(' + esc(String(f.rawValue)) + ")</span>";
+      row.innerHTML =
+        '<span class="fid">' + esc(f.fieldId) + "</span>" +
+        '<span class="status ' + statusClass(f.status) + '">' + esc(f.status) + "</span> " +
+        valueText;
+      fieldsEl.appendChild(row);
+    }
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+
+  async function refreshState() {
+    const r = await fetch("/api/state");
+    const body = await r.json();
+    renderFields(body.fields);
+    $("modelTag").textContent = body.model;
+  }
+
+  async function turn(utterance) {
+    busy = true;
+    send.disabled = true;
+    addMessage(esc(utterance), "user");
+    const typing = document.createElement("div");
+    typing.className = "typing";
+    typing.textContent = "思考中…";
+    chat.appendChild(typing);
+    chat.scrollTop = chat.scrollHeight;
+    try {
+      const res = await fetch("/api/turn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ utterance }),
+        signal: AbortSignal.timeout(120000),
+      });
+      const body = await res.json();
+      typing.remove();
+      if (body.error) {
+        addMessage("✗ " + esc(body.error), "bot");
+      } else {
+        let html = "";
+        if (body.applied.length) html += '<div class="applied">→ ' + esc(body.applied.join(", ")) + "</div>";
+        if (body.rejected.length) {
+          for (const r of body.rejected) {
+            html += '<div class="rejected">✗ 已拒绝 ' + esc(r.fieldId || "") + ": " + esc(r.reasonCode || "") + "</div>";
+          }
+        }
+        if (!html) html = "（无动作）";
+        html += '<div style="color:var(--muted)">' + Math.round(body.latencyMs / 1000 * 10) / 10 + "s</div>";
+        addMessage(html, "bot");
+        renderFields(body.fields);
+      }
+    } catch (err) {
+      typing.remove();
+      addMessage("✗ 请求失败: " + esc(err.message), "bot");
+    } finally {
+      busy = false;
+      send.disabled = false;
+      input.focus();
+    }
+  }
+
+  send.addEventListener("click", () => {
+    const text = input.value.trim();
+    if (!text || busy) return;
+    input.value = "";
+    void turn(text);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !busy) {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      void turn(text);
+    }
+  });
+  $("reset").addEventListener("click", async () => {
+    await fetch("/api/reset", { method: "POST" });
+    chat.innerHTML = "";
+    await refreshState();
+  });
+
+  void refreshState();
+</script>
+</body>
+</html>
