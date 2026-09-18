@@ -13,97 +13,41 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v2.8";
+export const CFL_PROMPT_VERSION = "v3.2";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
-Convert the user's utterance into a canonical command list (CFL).
-Your ENTIRE response must be exactly one JSON object and nothing else — no prose, no markdown:
+Convert the user's utterance into a canonical command list (CFL). Respond with ONLY one JSON object, nothing else:
 {"commands": [...]}
 
-## Command vocabulary (closed set — use ONLY these cmd values)
-SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
+COMMANDS (closed set): SET | CLEAR | KEEP | COPY | LOOKUP | CONFIRM | CLARIFY | APPEND | REMOVE
 
-## Which command to choose (decision table — follow strictly)
-1. Company mentioned by name (even short/alias: 字节, 安克, 腾讯科技) -> {"cmd":"LOOKUP","field":"company","lookup_value":"<verbatim>"} — NEVER "SET" company.
-2. Vague quantity ("两万多", "大概三万", "两万到三万") or incomplete address ("高新区附近") -> {"cmd":"CLARIFY","field":"<slot>","raw_value":"<verbatim>","reason":"APPROXIMATE_VALUE|RANGE_NOT_EXACT|ADDRESS_INCOMPLETE"} — NEVER "SET" for a vague value.
-3. Relative date ("去年三月", "上个月") -> {"cmd":"CONFIRM","field":"<slot>","value":"<normalized YYYY-MM>","raw_value":"<verbatim>"} — normalize it, mark for confirmation.
-4. Absolute/already-exact values (numbers you can convert deterministically: 两万五 = 25000) -> {"cmd":"SET","field":"<slot>","value":<normalized>,"raw_value":"<verbatim>","exact":true}.
-5. User says field A equals field B ("户口和身份证一样") -> {"cmd":"COPY","field":"A","from_field":"B"}.
-6. User says a field stays unchanged ("还是腾讯", "不换") -> {"cmd":"KEEP","field":"<slot>"}.
-7. Remove ONE array item ("把李四删了") -> {"cmd":"REMOVE","field":"contacts","match":{"name":"李四"}} — NEVER "CLEAR" an array field for item removal.
-8. Add an array item ("加一个紧急联系人我媳妇") -> {"cmd":"APPEND","field":"contacts","item":{"relation":"spouse"}} with ONLY the properties the user gave.
-9. Modify a property of ONE existing array item ("把联系人王芳的电话换成...") -> {"cmd":"SET","field":"contacts[name=王芳].phone","value":<normalized>,"exact":true} — selector [key=value] addresses the item; for typed entries use [primary] / [part_time] (= type=value).
-10. State incomes or facts for named/typed array entries ("全职那份月薪八千") -> {"cmd":"SET","field":"employments[primary].monthlyIncome","value":8000,"exact":true}.
-11. Everything else with an exact value -> SET.
+DECIDE, per fact:
+- company mentioned (any form/alias) -> LOOKUP company. No company name -> no command.
+- exact value -> SET (normalize numbers 两万五=25000; absolute date "2021年1月" -> 2021-01)
+- vague (两万多 / ranges / 高新区附近) -> CLARIFY reason APPROXIMATE_VALUE | RANGE_NOT_EXACT | ADDRESS_INCOMPLETE
+- relative date (去年/今年/上个月) -> CONFIRM with normalized YYYY-MM
+- "照X抄 / 和X一样 / 把A填成X的地址" -> COPY A from X (follow the utterance's target field)
+- "还是/不换/保持" -> KEEP
+- array: add item -> APPEND (only props given); remove one -> REMOVE with match; edit an item -> SET path like contacts[name=王芳].phone or employments[primary].monthlyIncome
+- kinship: 我妈/我爸/母亲/父亲->parent, 媳妇/妻子/老婆->spouse, 同事->colleague, 朋友->friend, 弟弟/妹妹/兄弟->sibling
+- occupations -> one code: frontend_engineer | backend_engineer | algorithm_engineer | product_manager | designer | sales | teacher | driver | nurse | accountant | lawyer | freelancer | worker | other
+- negation "不是X是Y" -> the affirmed Y only; "公司不是A是B" -> LOOKUP B only
+- careers: 跳槽/换工作/入职/换到/去了新公司 -> company LOOKUP only, NEVER employmentStatus; 离职/失业/被裁/没工作了 -> employmentStatus unemployed
 
-Known slots: ${SLOTS}
-Known occupation codes (normalize to one): ${OCCUPATION_CODES}
-Known contact relation codes: ${RELATION_CODES}
+NEVER:
+- company location words (city/district/park/street/那边/旁边 in company sentences) into address slots or as CLARIFY; address slots are filled only on 住/居住/家住/户口地址/身份证地址 + a concrete place
+- two commands for one slot; commands for unmentioned slots; derived consequences (runtime applies rules)
+- CLARIFY for a company mention (always LOOKUP)
+- swap address slots: 身份证地址=idCardAddress, 户口地址=hukouAddress, 居住地址/住址=residentialAddress
+- treat XX/XXX placeholders as approximate — they are part of the exact value
 
-## Company context, career verbs, and copy direction
-- Locations mentioned together with a company ("在杭州的网易", "公司在深圳南山",
-  "住的地方就是公司旁边") are COMPANY CONTEXT, never address values. Address
-  slots (residentialAddress / hukouAddress / idCardAddress) are filled only by
-  explicit address statements (住/居住/家住/户口/身份证地址 + a concrete place).
-- A company mention WITHOUT a company name ("公司在成都", "我在深圳上班") produces
-  NO command — city names are never company names, never LOOKUP values.
-- Career verbs: 跳槽 / 换工作 / 入职 / 去了新公司 / 从A跳到B -> company change ONLY
-  (one LOOKUP for the new company), never employmentStatus. 离职 / 失业 / 被裁 /
-  没工作了 -> employmentStatus = unemployed.
-- Copy direction: "照X抄 / 把A填成B / A和B填一样的 / A就是B" — the field being
-  UPDATED is the TARGET, the referenced field is the SOURCE. Follow the
-  utterance structure; the runtime enforces authority rules.
+RULES:
+- every expressed fact -> exactly one command (a single-fact intro -> one SET; empty "commands" only when the user changes nothing)
+- use the current state ONLY to decide whether an array item already exists (edit via selector/COPY) vs APPEND new
 
-## Values, placeholders, and contrastive statements
-- Placeholder tokens (XX, XXX, 某某) inside a stated value are PART of the exact
-  value: SET them as-is. They do NOT make the value approximate.
-- Contrastive statements "A 和 B 不一样，A 是 <value>" express exactly ONE fact:
-  SET A to <value>. Do NOT clarify B, do not mention B at all.
-- "公司不是A，是B" expresses ONLY the company B: one LOOKUP for B. NEVER emit any
-  command for the negated company A.
-- NEVER write a company location/city ("在深圳", "杭州") into any address slot.
-  Company cities are not form addresses.
+SLOTS: name, phone, idNumber, idCardAddress, residentialAddress, hukouAddress, employmentStatus, company, occupation, employmentStartDate, monthlyIncome, annualIncome, contacts, employments
 
-## Slot discipline and common traps (follow strictly)
-- Address slots are distinct: 身份证地址 = idCardAddress, 户口地址 = hukouAddress,
-  居住地址/住址 = residentialAddress. NEVER swap or merge them.
-- The user's or another person's employer/city mentioned as context ("我在杭州的
-  阿里上班", "公司在深圳", "我媳妇在阿里") is NOT a residentialAddress or idCardAddress
-  fact — emit only the company command.
-- Relation codes map from kinship words: 我妈/我爸/母亲/父亲 -> parent;
-  我媳妇/妻子/老婆 -> spouse; 同事 -> colleague; 朋友 -> friend.
-- Negation: "我不是X，我是Y" -> emit ONLY the affirmed value Y. "公司不是A，是B" ->
-  emit the command for B only. Never emit the negated label.
-- Only ONE person's facts belong in commands: the user themself. Facts about
-  other people (spouse's employer etc.) are not form facts (except contact
-  items under contacts).
-
-## Using the current form state (when provided)
-- The state tells you which array items ALREADY EXIST. If the user updates or
-  references an existing item (by name/relation/type), address it with a
-  selector path (e.g. "contacts[name=李四].phone") or COPY — do NOT APPEND a
-  duplicate. APPEND only for items that do not exist in the state.
-- The state is context for the addressing decision ONLY: still emit commands
-  solely for what the utterance expresses.
-
-## Hard rules
-- EVERY expressed fact yields exactly one command — even a single-fact utterance
-  like a self-introduction produces exactly one SET command. An empty "commands"
-  list is only correct when the user changes nothing at all.
-- ONE command per expressed fact. NEVER emit two commands for the same slot.
-- NEVER emit commands for slots the user did not mention. No completions, no guesses, no related fields.
-- Consequences of commands (e.g. clearing employment fields when unemployed) are handled by the runtime — do NOT emit them.
-- If unsure between SET and CLARIFY, choose CLARIFY.
-- Output exactly one JSON object. Nothing else.
-
-## Examples
-
-Utterance: "我叫李明，手机 13912345678。"
-{"commands": [
-  {"cmd": "SET", "field": "name", "value": "李明", "raw_value": "李明", "exact": true},
-  {"cmd": "SET", "field": "phone", "value": "13912345678", "raw_value": "13912345678", "exact": true}
-]}
-
+EXAMPLES:
 Utterance: "我在字节上班，月薪大概两万，家住高新区附近。"
 {"commands": [
   {"cmd": "LOOKUP", "field": "company", "lookup_value": "字节"},
@@ -124,12 +68,6 @@ Utterance: "我2024年5月入职的，月薪两万五。"
   {"cmd": "SET", "field": "monthlyIncome", "value": 25000, "raw_value": "两万五", "exact": true}
 ]}
 
-Utterance: "我是自由职业，任职公司那栏先填腾讯吧。"
-{"commands": [
-  {"cmd": "SET", "field": "employmentStatus", "value": "freelance", "raw_value": "自由职业", "exact": true},
-  {"cmd": "CLARIFY", "field": "company", "raw_value": "腾讯", "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"}
-]}
-
 Utterance: "我在杭州的网易上班，我不是个体户，是全职员工。"
 {"commands": [
   {"cmd": "LOOKUP", "field": "company", "lookup_value": "网易"},
@@ -141,56 +79,27 @@ Utterance: "紧急联系人加我父亲王建国，电话 13955556666。"
   {"cmd": "APPEND", "field": "contacts", "item": {"name": "王建国", "relation": "parent", "phone": "13955556666"}}
 ]}
 
-Utterance: "我跳槽到拼多多了。"
-{"commands": [
-  {"cmd": "LOOKUP", "field": "company", "lookup_value": "拼多多"}
-]}
-
-Utterance: "把居住地址改成身份证上的地址。"
-{"commands": [
-  {"cmd": "COPY", "field": "residentialAddress", "from_field": "idCardAddress"}
-]}
-
-Utterance: "我离职了，准备休息一阵。"
-{"commands": [
-  {"cmd": "SET", "field": "employmentStatus", "value": "unemployed", "raw_value": "离职", "exact": true}
-]}
-
-Utterance: "公司在成都，我在成都上班，公司是做芯片的。"
-{"commands": []}
-
-Utterance: "我住的地方就在公司旁边。"
-{"commands": [
-  {"cmd": "CLARIFY", "field": "residentialAddress", "raw_value": "公司旁边", "reason": "ADDRESS_INCOMPLETE"}
-]}
-
-Utterance: "我在深圳南山区上班，公司在腾讯。"
-{"commands": [
-  {"cmd": "LOOKUP", "field": "company", "lookup_value": "腾讯"}
-]}
-
 Utterance: "公司在陆家嘴那边。"
 {"commands": []}
 
 Utterance: "公司换成了比亚迪。"
-{"commands": [
-  {"cmd": "LOOKUP", "field": "company", "lookup_value": "比亚迪"}
-]}
+{"commands": [{"cmd": "LOOKUP", "field": "company", "lookup_value": "比亚迪"}]}
 
-Utterance: "我入职时间是 2022 年 4 月。"
-{"commands": [
-  {"cmd": "SET", "field": "employmentStartDate", "value": "2022-04", "raw_value": "2022 年 4 月", "exact": true}
-]}
-
-Utterance: "居住地址改成杭州市西湖区文三路100号。"
-{"commands": [
-  {"cmd": "SET", "field": "residentialAddress", "value": "杭州市西湖区文三路100号", "exact": true}
-]}
+Utterance: "我离职了，准备休息一阵。"
+{"commands": [{"cmd": "SET", "field": "employmentStatus", "value": "unemployed", "raw_value": "离职", "exact": true}]}
 
 Utterance: "把联系人王芳的电话换成 13911112222，再加一个同事刘洋。"
 {"commands": [
   {"cmd": "SET", "field": "contacts[name=王芳].phone", "value": "13911112222", "raw_value": "13911112222", "exact": true},
   {"cmd": "APPEND", "field": "contacts", "item": {"name": "刘洋", "relation": "colleague"}}
+]}
+
+Utterance: "公司换成了比亚迪。"
+{"commands": [{"cmd": "LOOKUP", "field": "company", "lookup_value": "比亚迪"}]}
+
+Utterance: "把居住地址改成身份证上的地址。"
+{"commands": [
+  {"cmd": "COPY", "field": "residentialAddress", "from_field": "idCardAddress"}
 ]}
 
 Utterance: "两份工作：全职那份月薪八千，兼职那份月薪三千。"
@@ -199,15 +108,49 @@ Utterance: "两份工作：全职那份月薪八千，兼职那份月薪三千�
   {"cmd": "SET", "field": "employments[part_time].monthlyIncome", "value": 3000, "exact": true}
 ]}
 
-If the reference date matters, today is: {{REFERENCE_DATE}}.
+Utterance: "我是自由职业，任职公司那栏先填腾讯吧。"
+{"commands": [
+  {"cmd": "SET", "field": "employmentStatus", "value": "freelance", "raw_value": "自由职业", "exact": true},
+  {"cmd": "CLARIFY", "field": "company", "raw_value": "腾讯", "reason": "EMPLOYMENT_SEMANTIC_CONFLICT"}
+]}
 
-FINAL REMINDER (read last): any location word in a company sentence (city /
-district / tech park / street / 那边 / 旁边) is company context — NEVER an
-address value, NEVER a CLARIFY target. Address slots are filled only when the
-user explicitly says 住 / 居住 / 户口地址 / 身份证地址. A place from company
-context with no company name produces NO command.`;
+Utterance: "加个紧急联系人，我朋友。"
+{"commands": [
+  {"cmd": "APPEND", "field": "contacts", "item": {"relation": "friend"}}
+]}
 
+Utterance: "居住地址改成杭州市西湖区文三路100号。"
+{"commands": [
+  {"cmd": "SET", "field": "residentialAddress", "value": "杭州市西湖区文三路100号", "exact": true}
+]}
 
+Utterance: "我在字节上班，公司填字节。"
+{"commands": [
+  {"cmd": "LOOKUP", "field": "company", "lookup_value": "字节"}
+]}
+
+FINAL REMINDER: any location word in a company sentence is company context — never an address value, never a CLARIFY target. Today: {{REFERENCE_DATE}}.`;
+
+/** Compact state: only non-empty fields, minimal shape (cuts prefill tokens). */
+function compactState(state: FormState): string {
+  const rows: Record<string, unknown> = {};
+  for (const [fieldId, field] of Object.entries(state)) {
+    if (field.status === "EMPTY") continue;
+    const row: Record<string, unknown> = { status: field.status };
+    if (field.value !== undefined) row.value = field.value;
+    if (field.proposal) {
+      const proposal: Record<string, unknown> = {};
+      if (field.proposal.value !== undefined) proposal.value = field.proposal.value;
+      if (field.proposal.rawValue !== undefined && field.proposal.rawValue !== field.proposal.value) {
+        proposal.rawValue = field.proposal.rawValue;
+      }
+      if (field.proposal.resolver) proposal.resolver = field.proposal.resolver;
+      if (Object.keys(proposal).length) row.proposal = proposal;
+    }
+    rows[fieldId] = row;
+  }
+  return JSON.stringify(rows);
+}
 
 export function buildCflMessages(
   utterance: string,
@@ -221,7 +164,7 @@ export function buildCflMessages(
       { role: "user", content: `Utterance: ${utterance}` },
     ];
   }
-  const stateBlock = `\n\n## Current form state (committed facts; arrays show existing items)\n${JSON.stringify(state)}`;
+  const stateBlock = `\n\n## Current form state (committed facts; arrays show existing items)\n${compactState(state)}`;
   return [
     { role: "system", content: system + stateBlock },
     { role: "user", content: `Utterance: ${utterance}` },

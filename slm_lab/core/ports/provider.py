@@ -5,7 +5,7 @@ this abstraction only — it must never know which runtime is behind it.
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -85,6 +85,15 @@ class ModelProvider(ABC):
     def is_loaded(self) -> bool:
         """Whether runtime resources are currently held (default: stateless)."""
         return False
+
+    async def stream_chat(
+        self, messages: Sequence[ChatMessage], params: GenerationParams | None = None
+    ) -> AsyncIterator[dict]:
+        """Stream chat deltas. Default: non-streaming runtimes yield the full
+        text in one chunk followed by the done/performance chunk."""
+        response = await self.chat(messages, params)
+        yield {"text": response.text, "ttft_ms": None}
+        yield {"done": True, "performance": response.performance}
 
     async def load(self) -> None:  # noqa: B027  (intentional no-op hook)
         """Explicitly load the model (runtimes with heavy load, e.g. MLX)."""

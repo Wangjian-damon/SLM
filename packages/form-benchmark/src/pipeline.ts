@@ -41,7 +41,7 @@ function extractJson(text: string): unknown {
   return null;
 }
 
-function parseCfl(text: string): Cfl | null {
+export function parseCfl(text: string): Cfl | null {
   const value = extractJson(text);
   if (typeof value !== "object" || value === null) return null;
   const commands = (value as { commands?: unknown }).commands;

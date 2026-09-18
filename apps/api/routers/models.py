@@ -1,6 +1,9 @@
 """Model Playground API: registry inspection and direct inference."""
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from slm_lab.core.domain import GenerationParams, ModelDefinition
 from slm_lab.core.errors import LabError, NotFoundError
@@ -77,6 +80,47 @@ async def generate(
         return await provider.chat(messages, params)
     except NotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post("/{model_id}/generate-stream")
+async def generate_stream(
+    model_id: str,
+    body: GenerateRequestBody,
+    providers: ProviderManager = Depends(get_providers),
+) -> StreamingResponse:
+    if not body.prompt and not body.messages:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="provide 'prompt' or 'messages'",
+        )
+    overrides = body.model_dump(exclude_none=True, exclude={"prompt", "messages"})
+    params = GenerationParams(**overrides)
+    messages = body.messages or [ChatMessage(role="user", content=body.prompt or "")]
+    try:
+        provider = await providers.get_loaded(model_id)
+    except LabError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+    async def event_stream():
+        try:
+            async for chunk in provider.stream_chat(messages, params):
+                if "done" in chunk:
+                    payload = {
+                        "done": True,
+                        "performance": chunk["performance"].model_dump(mode="json"),
+                    }
+                else:
+                    payload = {"text": chunk["text"], "ttft_ms": chunk["ttft_ms"]}
+                yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+        except Exception as exc:
+            yield f"data: {json.dumps({'error': str(exc)}, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/{model_id}/health")

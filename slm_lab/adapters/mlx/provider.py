@@ -8,7 +8,7 @@ lazily on first chat call and can be released via unload().
 import asyncio
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -147,6 +147,89 @@ class MLXModelProvider(ModelProvider):
                 peak_memory_mb=self._last_peak_memory_mb,
             ),
         )
+
+    async def stream_chat(
+        self, messages: Sequence[ChatMessage], params: GenerationParams | None = None
+    ) -> AsyncIterator[dict]:
+        """Stream chat deltas as dicts.
+
+        Yields {"text": <delta>, "ttft_ms": <float | None>} per token and finally
+        {"done": True, "performance": PerformanceMetrics}. Runs the blocking
+        MLX generation in a worker thread and bridges chunks through a queue.
+        """
+        import asyncio
+
+        effective = params or GenerationParams()
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+        done = threading.Event()
+
+        def run() -> None:
+            try:
+                for chunk in self._stream_blocking(list(messages), effective):
+                    loop.call_soon_threadsafe(queue.put_nowait, chunk)
+            except Exception as exc:
+                loop.call_soon_threadsafe(queue.put_nowait, {"error": str(exc)})
+            finally:
+                done.set()
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        while True:
+            chunk = await queue.get()
+            if "error" in chunk:
+                raise RuntimeError(chunk["error"])
+            yield chunk
+            if chunk.get("done"):
+                return
+
+    def _stream_blocking(
+        self, messages: list[ChatMessage], params: GenerationParams
+    ) -> Iterator[dict]:
+        self._ensure_loaded()
+        import mlx.core as mx
+        from mlx_lm import stream_generate
+        from mlx_lm.sample_utils import make_sampler
+
+        assert self._model is not None and self._tokenizer is not None
+        prompt_ids = self._prompt_ids(messages)
+        if params.seed is not None:
+            mx.random.seed(params.seed)
+        sampler = make_sampler(
+            temp=params.temperature, top_p=params.top_p if params.top_p < 1.0 else 0.0
+        )
+        generate_kwargs: dict[str, Any] = {
+            "max_tokens": params.max_tokens,
+            "sampler": sampler,
+        }
+        start = time.perf_counter()
+        ttft_ms: float | None = None
+        final: Any = None
+        for response in stream_generate(
+            self._model, self._tokenizer, prompt_ids, **generate_kwargs
+        ):
+            if ttft_ms is None:
+                ttft_ms = (time.perf_counter() - start) * 1000.0
+            yield {"text": response.text, "ttft_ms": ttft_ms}
+            final = response
+        total_ms = (time.perf_counter() - start) * 1000.0
+        prompt_tokens = getattr(final, "prompt_tokens", None) if final is not None else None
+        output_tokens = getattr(final, "generation_tokens", None) if final is not None else None
+        tokens_per_second = getattr(final, "generation_tps", None) if final is not None else None
+        peak_memory_gb = getattr(final, "peak_memory", None) if final is not None else None
+        if peak_memory_gb:
+            self._last_peak_memory_mb = float(peak_memory_gb) * 1024.0
+        yield {
+            "done": True,
+            "performance": PerformanceMetrics(
+                total_latency_ms=total_ms,
+                ttft_ms=ttft_ms,
+                input_tokens=int(prompt_tokens) if prompt_tokens else None,
+                output_tokens=int(output_tokens) if output_tokens else None,
+                tokens_per_second=float(tokens_per_second) if tokens_per_second else None,
+                peak_memory_mb=self._last_peak_memory_mb,
+            ),
+        }
 
     def _prompt_ids(self, messages: list[ChatMessage]) -> list[int]:
         assert self._tokenizer is not None
