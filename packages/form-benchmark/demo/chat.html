@@ -247,11 +247,7 @@
     });
   });
 
-  // Fresh session on every page load: the demo server keeps one shared
-  // in-memory session, so without this the form carries over unrelated turns
-  // (including the user's earlier tests) and looks like the model inferred
-  // fields the current input never mentioned.
-  fetch("/api/reset", { method: "POST" }).then(refreshState);
+  refreshState();
 </script>
 </body>
 </html>

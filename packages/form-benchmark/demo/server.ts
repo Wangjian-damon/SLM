@@ -6,6 +6,7 @@
  * Open http://127.0.0.1:8788
  */
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CREDIT_FORM_V1 } from "../../form-runtime/schemas/credit-form-v1.ts";
@@ -24,13 +25,38 @@ import { compileCflToIr } from "../src/compiler.ts";
 const PORT = Number(process.env.FORM_CHAT_PORT ?? 8788);
 const config = loadLlmConfigFromEnv();
 const llm = createLlmClient(config);
-let state: FormState = normalizeInitialState(CREDIT_FORM_V1, {});
+// Per-browser sessions: each client (keyed by cookie) has its own form state,
+// so automated tests or other visitors never leak data into a user's form.
+const sessions = new Map<string, FormState>();
 let queue: Promise<void> = Promise.resolve();
+
+function readCookie(req: import("node:http").IncomingMessage): string | undefined {
+  const header = req.headers.cookie ?? "";
+  const match = /form_sess=([^;]+)/.exec(header);
+  return match?.[1];
+}
+
+function sessionFor(req: import("node:http").IncomingMessage): { id: string; state: FormState } {
+  let id = readCookie(req);
+  if (!id) {
+    id = randomUUID();
+    sessions.set(id, normalizeInitialState(CREDIT_FORM_V1, {}));
+  } else if (!sessions.has(id)) {
+    // Accept a client-provided id (browser cookie or test harness) and
+    // initialize its session lazily.
+    sessions.set(id, normalizeInitialState(CREDIT_FORM_V1, {}));
+  }
+  return { id, state: sessions.get(id) as FormState };
+}
+
+function cookieHeader(id: string): string {
+  return `form_sess=${id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`;
+}
 
 const html = readFileSync(fileURLToPath(new URL("./chat.html", import.meta.url)), "utf-8");
 
 /** Display-friendly snapshot of non-empty fields. */
-function stateSnapshot(): Array<Record<string, unknown>> {
+function stateSnapshot(state: FormState): Array<Record<string, unknown>> {
   const rows: Array<Record<string, unknown>> = [];
   for (const [fieldId, field] of Object.entries(state)) {
     if (field.status === "EMPTY") continue;
@@ -66,13 +92,21 @@ const server = createServer(async (req, res) => {
     return;
   }
   if (req.method === "GET" && url.pathname === "/api/state") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ model: config.model, fields: stateSnapshot() }));
+    const session = sessionFor(req);
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Set-Cookie": cookieHeader(session.id),
+    });
+    res.end(JSON.stringify({ model: config.model, fields: stateSnapshot(session.state) }));
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/reset") {
-    state = normalizeInitialState(CREDIT_FORM_V1, {});
-    res.writeHead(200, { "Content-Type": "application/json" });
+    const session = sessionFor(req);
+    sessions.set(session.id, normalizeInitialState(CREDIT_FORM_V1, {}));
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Set-Cookie": cookieHeader(session.id),
+    });
     res.end(JSON.stringify({ ok: true }));
     return;
   }
@@ -84,17 +118,22 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ error: "empty utterance" }));
       return;
     }
+    const session = sessionFor(req);
     // Serialize turns; respond only after this turn completes.
     const turnPromise = queue.then(async () => {
-      const result = await runUtterance(CREDIT_FORM_V1, state, utterance, llm, {
+      const result = await runUtterance(CREDIT_FORM_V1, session.state, utterance, llm, {
         rules: CREDIT_FORM_RULES,
       });
-      if (!result.error && result.nextState) state = result.nextState;
+      if (!result.error && result.nextState) sessions.set(session.id, result.nextState);
       return result;
     });
     queue = turnPromise.then(() => undefined, () => undefined);
     const result = await turnPromise;
-    res.writeHead(200, { "Content-Type": "application/json" });
+    const current = sessions.get(session.id) as FormState;
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Set-Cookie": cookieHeader(session.id),
+    });
     res.end(
       JSON.stringify({
         model: config.model,
@@ -106,15 +145,16 @@ const server = createServer(async (req, res) => {
           .filter((e) => e.type === "ACTION_REJECTED")
           .map((e) => ({ fieldId: e.fieldId, reasonCode: e.reasonCode })),
         latencyMs: Math.round(result.latencyMs),
-        fields: stateSnapshot(),
+        fields: stateSnapshot(current),
       }),
     );
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/confirm") {
     const body = JSON.parse((await readBody(req)) || "{}") as { fieldId?: string };
+    const session = sessionFor(req);
     const fieldId = body.fieldId ?? "";
-    const field = state[fieldId];
+    const field = session.state[fieldId];
     const proposal = field?.proposal;
     const value = proposal?.value ?? proposal?.rawValue;
     if (!fieldId || value === undefined) {
@@ -123,28 +163,36 @@ const server = createServer(async (req, res) => {
       return;
     }
     queue = queue.then(() => {
-      state = reduceTransition(state, { type: "SET", fieldId, value, source: "USER" });
-      state = reduceTransition(state, { type: "STATUS_CHANGE", fieldId, status: "CONFIRMED" });
+      let next = reduceTransition(session.state, { type: "SET", fieldId, value, source: "USER" });
+      next = reduceTransition(next, { type: "STATUS_CHANGE", fieldId, status: "CONFIRMED" });
+      sessions.set(session.id, next);
     });
     await queue;
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, fields: stateSnapshot() }));
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Set-Cookie": cookieHeader(session.id),
+    });
+    res.end(JSON.stringify({ ok: true, fields: stateSnapshot(sessions.get(session.id) as FormState) }));
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/reject") {
     const body = JSON.parse((await readBody(req)) || "{}") as { fieldId?: string };
+    const session = sessionFor(req);
     const fieldId = body.fieldId ?? "";
-    if (!fieldId || !state[fieldId] || state[fieldId]?.status === "EMPTY") {
+    if (!fieldId || !session.state[fieldId] || session.state[fieldId]?.status === "EMPTY") {
       res.writeHead(400, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ error: "nothing to reject for " + fieldId }));
       return;
     }
     queue = queue.then(() => {
-      state = reduceTransition(state, { type: "CLEAR", fieldId });
+      sessions.set(session.id, reduceTransition(session.state, { type: "CLEAR", fieldId }));
     });
     await queue;
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, fields: stateSnapshot() }));
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Set-Cookie": cookieHeader(session.id),
+    });
+    res.end(JSON.stringify({ ok: true, fields: stateSnapshot(sessions.get(session.id) as FormState) }));
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/turn-stream") {
@@ -155,13 +203,15 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ error: "empty utterance" }));
       return;
     }
+    const session = sessionFor(req);
     res.writeHead(200, {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       Connection: "keep-alive",
+      "Set-Cookie": cookieHeader(session.id),
     });
     const streamPromise = queue.then(async () => {
-      const normalized = normalizeInitialState(CREDIT_FORM_V1, state);
+      const normalized = normalizeInitialState(CREDIT_FORM_V1, session.state);
       const messages = buildCflMessages(utterance, "2026-09-18", normalized);
       const sseRes = await fetch(
         `${config.labBaseUrl}/api/models/${config.model}/generate-stream`,
@@ -202,11 +252,11 @@ const server = createServer(async (req, res) => {
         return;
       }
       const compiled = compileCflToIr(cfl, CREDIT_FORM_V1, normalized);
-      const run = executeFormIR(CREDIT_FORM_V1, state, { actions: compiled.actions }, {
+      const run = executeFormIR(CREDIT_FORM_V1, session.state, { actions: compiled.actions }, {
         actor: "demo",
         correlationId: "demo-stream",
       }, { rules: CREDIT_FORM_RULES });
-      state = run.nextState;
+      sessions.set(session.id, run.nextState);
       res.write(
         `data: ${JSON.stringify({
           type: "result",
@@ -217,7 +267,7 @@ const server = createServer(async (req, res) => {
           decisions: run.decisions.map((d) => ({ type: d.type, fieldId: d.fieldId, reasonCode: d.reasonCode })),
           events: run.events.map((e) => ({ type: e.type, fieldId: e.fieldId, reasonCode: e.reasonCode })),
           cfl: cfl.commands,
-          fields: stateSnapshot(),
+          fields: stateSnapshot(sessions.get(session.id) as FormState),
         })}\n\n`,
       );
     });
