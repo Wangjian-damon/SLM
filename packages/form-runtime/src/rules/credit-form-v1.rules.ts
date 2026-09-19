@@ -42,6 +42,20 @@ export const CREDIT_FORM_RULES: readonly DomainRule[] = [
     },
   },
   {
+    ruleId: "education.degree.derive",
+    description:
+      "R006: education bachelor/master/doctor deterministically derives degree",
+    evaluate(context: RuleContext): readonly StateTransitionDraft[] {
+      const education = context.state.education?.value;
+      if (typeof education !== "string") return [];
+      if (education !== "bachelor" && education !== "master" && education !== "doctor") {
+        return [];
+      }
+      if (context.state.degree?.value === education) return [];
+      return [{ type: "SET", fieldId: "degree", value: education }];
+    },
+  },
+  {
     ruleId: "contacts.incomplete.clarify",
     description:
       "R005: any contact item missing required properties -> CLARIFY contacts",

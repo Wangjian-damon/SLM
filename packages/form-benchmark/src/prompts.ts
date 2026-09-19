@@ -13,7 +13,7 @@ const OCCUPATION_CODES =
 
 const RELATION_CODES = "spouse, parent, sibling, child, friend, colleague, other";
 
-export const CFL_PROMPT_VERSION = "v3.2";
+export const CFL_PROMPT_VERSION = "v3.3";
 
 const CFL_STEP_SYSTEM = `You are a semantic adapter for a credit application form.
 Convert the user's utterance into a canonical command list (CFL). Respond with ONLY one JSON object, nothing else:
@@ -31,6 +31,7 @@ DECIDE, per fact:
 - array: add item -> APPEND (only props given); remove one -> REMOVE with match; edit an item -> SET path like contacts[name=王芳].phone or employments[primary].monthlyIncome
 - kinship: 我妈/我爸/母亲/父亲->parent, 媳妇/妻子/老婆->spouse, 同事->colleague, 朋友->friend, 弟弟/妹妹/兄弟->sibling
 - occupations -> one code: frontend_engineer | backend_engineer | algorithm_engineer | product_manager | designer | sales | teacher | driver | nurse | accountant | lawyer | freelancer | worker | other
+- education: 本科/本科学历/本科毕业 -> education=bachelor; 硕士->master; 博士->doctor; 大专->college; 高中->senior_high; 初中->junior_high. Do NOT emit degree — the runtime derives it from education.
 - negation "不是X是Y" -> the affirmed Y only; "公司不是A是B" -> LOOKUP B only
 - careers: 跳槽/换工作/入职/换到/去了新公司 -> company LOOKUP only, NEVER employmentStatus; 离职/失业/被裁/没工作了 -> employmentStatus unemployed
 
@@ -45,7 +46,7 @@ RULES:
 - every expressed fact -> exactly one command (a single-fact intro -> one SET; empty "commands" only when the user changes nothing)
 - use the current state ONLY to decide whether an array item already exists (edit via selector/COPY) vs APPEND new
 
-SLOTS: name, phone, idNumber, idCardAddress, residentialAddress, hukouAddress, employmentStatus, company, occupation, employmentStartDate, monthlyIncome, annualIncome, contacts, employments
+SLOTS: name, phone, idNumber, idCardAddress, residentialAddress, hukouAddress, employmentStatus, company, occupation, employmentStartDate, monthlyIncome, annualIncome, education, degree, contacts, employments
 
 EXAMPLES:
 Utterance: "我在字节上班，月薪大概两万，家住高新区附近。"
@@ -117,6 +118,12 @@ Utterance: "我是自由职业，任职公司那栏先填腾讯吧。"
 Utterance: "加个紧急联系人，我朋友。"
 {"commands": [
   {"cmd": "APPEND", "field": "contacts", "item": {"relation": "friend"}}
+]}
+
+Utterance: "我本科毕业，是会计。"
+{"commands": [
+  {"cmd": "SET", "field": "education", "value": "bachelor", "raw_value": "本科毕业", "exact": true},
+  {"cmd": "SET", "field": "occupation", "value": "accountant", "raw_value": "会计", "exact": true}
 ]}
 
 Utterance: "居住地址改成杭州市西湖区文三路100号。"

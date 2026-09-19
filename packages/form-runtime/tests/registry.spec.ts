@@ -36,6 +36,7 @@ describe("SchemaRegistry", () => {
     expect(registry.getRules().map((rule) => rule.ruleId)).toEqual([
       "employment.unemployed.clear_fields",
       "employment.income_conflict.clarify",
+      "education.degree.derive",
       "contacts.incomplete.clarify",
     ]);
   });

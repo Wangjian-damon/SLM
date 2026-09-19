@@ -139,3 +139,47 @@ describe("rule safety (M8 / I10)", () => {
     );
   });
 });
+
+describe("R006 education -> degree derivation", () => {
+  it("bachelor education derives bachelor degree", () => {
+    const result = runRuleSet(
+      CREDIT_FORM_RULES,
+      CREDIT_FORM_V1,
+      { education: { value: "bachelor", status: "FILLED" } },
+      nextId,
+    );
+    expect(result.derived.map((t) => `${t.type} ${t.fieldId}=${t.value}`)).toEqual([
+      "SET degree=bachelor",
+    ]);
+    expect(result.state.degree?.value).toBe("bachelor");
+    expect(result.cycleDetected).toBe(false);
+  });
+
+  it("master and doctor derive respectively", () => {
+    const master = runRuleSet(CREDIT_FORM_RULES, CREDIT_FORM_V1, { education: { value: "master", status: "FILLED" } }, nextId);
+    expect(master.state.degree?.value).toBe("master");
+    const doctor = runRuleSet(CREDIT_FORM_RULES, CREDIT_FORM_V1, { education: { value: "doctor", status: "FILLED" } }, nextId);
+    expect(doctor.state.degree?.value).toBe("doctor");
+  });
+
+  it("college (no degree) derives nothing", () => {
+    const result = runRuleSet(
+      CREDIT_FORM_RULES,
+      CREDIT_FORM_V1,
+      { education: { value: "college", status: "FILLED" } },
+      nextId,
+    );
+    expect(result.derived).toEqual([]);
+    expect(result.state.degree?.value).toBeUndefined();
+  });
+
+  it("converges when degree already matches", () => {
+    const result = runRuleSet(
+      CREDIT_FORM_RULES,
+      CREDIT_FORM_V1,
+      { education: { value: "bachelor", status: "FILLED" }, degree: { value: "bachelor", status: "FILLED" } },
+      nextId,
+    );
+    expect(result.derived).toEqual([]);
+  });
+});
