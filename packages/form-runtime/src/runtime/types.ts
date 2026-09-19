@@ -17,7 +17,8 @@ export type RejectionReason =
   | "INVALID_REFERENCE"
   | "MISSING_RESOLVER"
   | "SOURCE_NOT_ALLOWED"
-  | "DERIVATION_NOT_ALLOWED_FOR_AUTHORITATIVE_FIELD";
+  | "DERIVATION_NOT_ALLOWED_FOR_AUTHORITATIVE_FIELD"
+  | "INVALID_ENUM_VALUE";
 
 export interface RuntimeDecision {
   readonly actionId: string;

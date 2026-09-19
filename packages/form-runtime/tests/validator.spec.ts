@@ -172,3 +172,41 @@ describe("validateAction — source policy", () => {
     });
   });
 });
+
+describe("enum value validation (V0.2 hardening)", () => {
+  it("SET employmentStatus with out-of-vocab value -> REJECT INVALID_ENUM_VALUE", () => {
+    const result = validateAction(
+      CREDIT_FORM_V1,
+      EMPTY_STATE,
+      { type: "SET_FIELD", fieldId: "employmentStatus", value: "unmarried", source: "USER" },
+    );
+    expect(result).toEqual({ ok: false, reason: "INVALID_ENUM_VALUE", fieldId: "employmentStatus" });
+  });
+
+  it("SET employmentStatus with valid enum value -> ok", () => {
+    const result = validateAction(
+      CREDIT_FORM_V1,
+      EMPTY_STATE,
+      { type: "SET_FIELD", fieldId: "employmentStatus", value: "employed", source: "USER" },
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it("SET occupation with normalized code -> ok", () => {
+    const result = validateAction(
+      CREDIT_FORM_V1,
+      EMPTY_STATE,
+      { type: "SET_FIELD", fieldId: "occupation", value: "accountant", source: "USER" },
+    );
+    expect(result.ok).toBe(true);
+  });
+
+  it("non-enum fields are unaffected", () => {
+    const result = validateAction(
+      CREDIT_FORM_V1,
+      EMPTY_STATE,
+      { type: "SET_FIELD", fieldId: "name", value: "张三", source: "USER" },
+    );
+    expect(result.ok).toBe(true);
+  });
+});

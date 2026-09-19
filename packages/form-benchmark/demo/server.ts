@@ -13,7 +13,10 @@ import { CREDIT_FORM_RULES } from "../../form-runtime/src/rules/credit-form-v1.r
 import { createLlmClient, loadLlmConfigFromEnv } from "../src/llm.ts";
 import { runUtterance, parseCfl } from "../src/pipeline.ts";
 import { executeFormIR } from "../../form-runtime/src/runtime/execute-form-ir.ts";
-import { normalizeInitialState } from "../../form-runtime/src/state/reducer.ts";
+import {
+  normalizeInitialState,
+  reduceTransition,
+} from "../../form-runtime/src/state/reducer.ts";
 import type { FormState } from "../../form-runtime/src/state/types.ts";
 import { buildCflMessages } from "../src/prompts.ts";
 import { compileCflToIr } from "../src/compiler.ts";
@@ -108,6 +111,42 @@ const server = createServer(async (req, res) => {
     );
     return;
   }
+  if (req.method === "POST" && url.pathname === "/api/confirm") {
+    const body = JSON.parse((await readBody(req)) || "{}") as { fieldId?: string };
+    const fieldId = body.fieldId ?? "";
+    const field = state[fieldId];
+    const proposal = field?.proposal;
+    const value = proposal?.value ?? proposal?.rawValue;
+    if (!fieldId || value === undefined) {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "nothing to confirm for " + fieldId }));
+      return;
+    }
+    queue = queue.then(() => {
+      state = reduceTransition(state, { type: "SET", fieldId, value, source: "USER" });
+      state = reduceTransition(state, { type: "STATUS_CHANGE", fieldId, status: "CONFIRMED" });
+    });
+    await queue;
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, fields: stateSnapshot() }));
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/reject") {
+    const body = JSON.parse((await readBody(req)) || "{}") as { fieldId?: string };
+    const fieldId = body.fieldId ?? "";
+    if (!fieldId || !state[fieldId] || state[fieldId]?.status === "EMPTY") {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "nothing to reject for " + fieldId }));
+      return;
+    }
+    queue = queue.then(() => {
+      state = reduceTransition(state, { type: "CLEAR", fieldId });
+    });
+    await queue;
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, fields: stateSnapshot() }));
+    return;
+  }
   if (req.method === "POST" && url.pathname === "/api/turn-stream") {
     const body = JSON.parse((await readBody(req)) || "{}") as { utterance?: string };
     const utterance = (body.utterance ?? "").trim();
@@ -175,6 +214,9 @@ const server = createServer(async (req, res) => {
           rejected: run.events
             .filter((e) => e.type === "ACTION_REJECTED")
             .map((e) => ({ fieldId: e.fieldId, reasonCode: e.reasonCode })),
+          decisions: run.decisions.map((d) => ({ type: d.type, fieldId: d.fieldId, reasonCode: d.reasonCode })),
+          events: run.events.map((e) => ({ type: e.type, fieldId: e.fieldId, reasonCode: e.reasonCode })),
+          cfl: cfl.commands,
           fields: stateSnapshot(),
         })}\n\n`,
       );

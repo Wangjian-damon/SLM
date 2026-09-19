@@ -21,6 +21,8 @@ export interface FormFieldSchema {
   readonly derivable: boolean;
   /** Required properties for array items (used by domain rules / nested type check). */
   readonly itemSchema?: Readonly<Record<string, FieldValueType>>;
+  /** Closed value set for enum fields; SET with a value outside it is REJECTed. */
+  readonly values?: readonly string[];
 }
 
 export interface FormSchema {

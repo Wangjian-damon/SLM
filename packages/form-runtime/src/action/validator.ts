@@ -116,6 +116,12 @@ function validateSet(
   if (expectedType && !matchesType(resolvedValue, expectedType)) {
     return invalid("INVALID_VALUE_TYPE", field.fieldId);
   }
+  // Enum values: deterministic guard against out-of-vocabulary commits.
+  if (field.values && typeof resolvedValue === "string") {
+    if (!field.values.includes(resolvedValue)) {
+      return invalid("INVALID_ENUM_VALUE", field.fieldId);
+    }
+  }
   return { ok: true, field, path: parsed, resolvedValue, action };
 }
 

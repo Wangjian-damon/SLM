@@ -80,6 +80,17 @@
     chat.scrollTop = chat.scrollHeight;
   }
 
+  function actOnField(endpoint, fieldId) {
+    fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fieldId: fieldId })
+    }).then(function (r) { return r.json(); }).then(function (body) {
+      if (body.error) { alert(body.error); return; }
+      renderFields(body.fields);
+    });
+  }
+
   function renderFields(fields) {
     fieldsEl.innerHTML = "";
     if (!fields || !fields.length) { fieldsEl.innerHTML = '<div class="hint">（空）</div>'; return; }
@@ -88,10 +99,25 @@
       row.className = "field";
       var valueText = "";
       if (f.value !== undefined) valueText = '<span class="val">' + esc(JSON.stringify(f.value)) + "</span>";
-      else if (f.pendingValue !== undefined) valueText = '<span class="val">待确认: ' + esc(JSON.stringify(f.pendingValue)) + "</span>";
+      if (f.pendingValue !== undefined) valueText = '<span class="val">待确认: ' + esc(JSON.stringify(f.pendingValue)) + "</span>";
       if (f.rawValue !== undefined) valueText += ' <span style="color:var(--muted)">(' + esc(String(f.rawValue)) + ")</span>";
       row.innerHTML = '<span class="fid">' + esc(f.fieldId) + "</span>" +
         '<span class="status st-' + esc(f.status) + '">' + esc(f.status) + "</span> " + valueText;
+      var canConfirm = f.pendingValue !== undefined || f.rawValue !== undefined;
+      if (canConfirm) {
+        var btn = document.createElement("button");
+        btn.textContent = "确认";
+        btn.style.cssText = "padding:2px 8px;font-size:11px;margin-left:6px;color:#166534;";
+        btn.onclick = function () { actOnField("/api/confirm", f.fieldId); };
+        row.appendChild(btn);
+      }
+      if (f.status !== "FILLED" && f.status !== "CONFIRMED") {
+        var btn2 = document.createElement("button");
+        btn2.textContent = "拒绝";
+        btn2.style.cssText = "padding:2px 8px;font-size:11px;margin-left:4px;color:#b91c1c;";
+        btn2.onclick = function () { actOnField("/api/reject", f.fieldId); };
+        row.appendChild(btn2);
+      }
       fieldsEl.appendChild(row);
     });
   }
@@ -174,6 +200,18 @@
         }
         if (!html) html = "（无动作）";
         html += '<div style="color:var(--muted)">' + Math.round((performance.now() - t0) / 1000 * 10) / 10 + "s</div>";
+        if (result.cfl && result.cfl.length) {
+          html += '<div style="color:var(--muted);font-size:11px;margin-top:4px">指令: ' +
+            esc(result.cfl.map(function (c) { return c.cmd + " " + c.field; }).join("; ")) + "</div>";
+        }
+        if (result.decisions && result.decisions.length) {
+          html += '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">运行时记录</summary>' +
+            '<div style="font-family:ui-monospace,monospace;font-size:11px;margin-top:4px">' +
+            result.decisions.map(function (d) {
+              return esc(d.type + " " + (d.fieldId || "")) + (d.reasonCode ? " (" + esc(d.reasonCode) + ")" : "");
+            }).join("<br>") +
+            '</div></details>';
+        }
         addMessage(html, "bot");
         if (result.fields) renderFields(result.fields);
       }
