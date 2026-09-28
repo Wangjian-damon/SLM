@@ -13,6 +13,7 @@ export interface BenchmarkLlmConfig {
   /** Sampling temperature (default 0). Seed makes runs replayable. */
   readonly temperature?: number;
   readonly seed?: number;
+  readonly maxTokens?: number;
 }
 
 export function loadLlmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): BenchmarkLlmConfig {
@@ -26,26 +27,11 @@ export function loadLlmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Benc
     timeoutMs: 180_000,
     temperature: env.FORM_BENCH_TEMPERATURE ? Number(env.FORM_BENCH_TEMPERATURE) : 0,
     seed: env.FORM_BENCH_SEED ? Number(env.FORM_BENCH_SEED) : undefined,
+    maxTokens: env.FORM_BENCH_MAX_TOKENS ? Number(env.FORM_BENCH_MAX_TOKENS) : undefined,
   };
 }
 
-function extractJson(text: string): unknown {
-  // Lenient parse: models wrap JSON in fences or prose despite instructions.
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
-  const candidates = [text.trim(), ...(fenced ? [fenced[1]?.trim() ?? ""] : [])];
-  for (const candidate of candidates) {
-    const start = candidate.search(/[[{]/);
-    if (start === -1) continue;
-    const end = Math.max(candidate.lastIndexOf("}"), candidate.lastIndexOf("]"));
-    if (end <= start) continue;
-    try {
-      return JSON.parse(candidate.slice(start, end + 1));
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
+const DEFAULT_MAX_TOKENS = 700;
 
 async function timedFetch(
   url: string,
@@ -63,6 +49,7 @@ async function timedFetch(
 /** OpenAI-compatible / lab-API client shared by both pipeline steps. */
 export function createLlmClient(config: BenchmarkLlmConfig): LlmClient {
   const timeoutMs = config.timeoutMs ?? 180_000;
+  const maxTokens = config.maxTokens ?? DEFAULT_MAX_TOKENS;
   return {
     async chat(messages) {
       if (config.provider === "lab") {
@@ -74,7 +61,7 @@ export function createLlmClient(config: BenchmarkLlmConfig): LlmClient {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               messages,
-              max_tokens: 700,
+              max_tokens: maxTokens,
               temperature: config.temperature ?? 0,
               seed: config.seed,
             }),
@@ -102,8 +89,9 @@ export function createLlmClient(config: BenchmarkLlmConfig): LlmClient {
           body: JSON.stringify({
             model: config.model,
             messages,
-            max_tokens: 700,
-            temperature: 0,
+            max_tokens: maxTokens,
+            temperature: config.temperature ?? 0,
+            ...(config.seed !== undefined ? { seed: config.seed } : {}),
           }),
         },
         timeoutMs,

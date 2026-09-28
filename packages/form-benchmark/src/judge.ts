@@ -154,7 +154,7 @@ async function callArk(
     signal: AbortSignal.timeout(120_000),
   });
   if (response.status === 429) {
-    // Coding-plan quota: back off and retry (attempts 1..5 -> wait 20s..300s).
+    // Coding-plan quota: back off and retry (attempts 1..5 -> wait 20s..100s).
     for (let attempt = 1; attempt <= 5; attempt++) {
       const waitMs = attempt * 20_000;
       await sleep(waitMs);
@@ -300,9 +300,9 @@ export function renderArbiterReport(report: JudgeExperimentReport): string {
     "| Metric | Value |",
     "|---|---|",
     `| Cases | ${report.totalCases} |`,
-    `| Gate passed (relaxed) | ${report.gatePassed}/30 |`,
-    `| Judge passed | ${report.judgePassed}/30 |`,
-    `| Agreement | ${report.agreement}/30 (${((report.agreement / report.totalCases) * 100).toFixed(1)}%) |`,
+    `| Gate passed (relaxed) | ${report.gatePassed}/${report.totalCases} |`,
+    `| Judge passed | ${report.judgePassed}/${report.totalCases} |`,
+    `| Agreement | ${report.agreement}/${report.totalCases} (${((report.agreement / report.totalCases) * 100).toFixed(1)}%) |`,
     `| Disagreements | ${report.disagreements.length} |`,
     "",
     "| Case | Gate | Judge | Agree | Judge reason |",

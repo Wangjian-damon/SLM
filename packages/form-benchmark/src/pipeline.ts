@@ -15,6 +15,11 @@ import { compileCflToIr } from "./compiler";
 
 export const FALLBACK_REFERENCE_DATE = "2026-09-17";
 
+/** Free-form entries anchor relative dates to the real current date. */
+function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export type CompilerMode = "llm" | "deterministic";
 
 export interface PipelineOptions {
@@ -210,7 +215,10 @@ export interface UtteranceRunResult {
 /**
  * General-purpose entry: run ONE free-form utterance against the current
  * state (no canonical case involved). Used by the interactive demo and by
- * product integrations. Deterministic compiler mode by default.
+ * product integrations. Deterministic compiler mode by default; reference
+ * date defaults to today so relative expressions ("去年三月") resolve against
+ * the actual current date (the benchmark path pins FALLBACK_REFERENCE_DATE
+ * for reproducibility instead).
  */
 export async function runUtterance(
   schema: FormSchema,
@@ -220,11 +228,10 @@ export async function runUtterance(
   options: PipelineOptions & { referenceDate?: string } = {},
 ): Promise<UtteranceRunResult> {
   const compilerMode: CompilerMode = options.compilerMode ?? "deterministic";
-  const referenceDate = options.referenceDate ?? FALLBACK_REFERENCE_DATE;
+  const referenceDate = options.referenceDate ?? todayIsoDate();
   const started = performance.now();
-  const cflCall = await llm.chat(
-    buildCflMessages(utterance, referenceDate, normalizeInitialState(schema, state)),
-  );
+  const normalized = normalizeInitialState(schema, state);
+  const cflCall = await llm.chat(buildCflMessages(utterance, referenceDate, normalized));
   const cfl = parseCfl(cflCall.text);
   if (!cfl) {
     return {
@@ -239,14 +246,31 @@ export async function runUtterance(
       latencyMs: performance.now() - started,
     };
   }
-  const compiled = compileCflToIr(cfl, schema, normalizeInitialState(schema, state));
-  const predictedActions = compiled.actions;
+  let predictedActions: FormAction[] | null;
+  if (compilerMode === "llm") {
+    const irCall = await llm.chat(buildIrMessages(cfl, schema, normalized));
+    predictedActions = parseActions(irCall.text);
+    if (!predictedActions) {
+      return {
+        cfl,
+        predictedActions: null,
+        nextState: null,
+        parseOkCfl: true,
+        parseOkIr: false,
+        decisions: [],
+        events: [],
+        error: "IR step did not return valid JSON",
+        latencyMs: performance.now() - started,
+      };
+    }
+  } else {
+    predictedActions = compileCflToIr(cfl, schema, normalized).actions;
+  }
   const context: RuntimeContext = {
     actor: "demo",
     correlationId: `u-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     referenceDate,
   };
-  void compilerMode;
   const run = executeFormIR(schema, state, { actions: predictedActions }, context, {
     rules: options.rules,
   });
