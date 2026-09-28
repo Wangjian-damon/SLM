@@ -1,6 +1,7 @@
 import shutil
 from pathlib import Path
 
+import httpx
 import pytest
 from apps.api.main import create_app
 from fastapi.testclient import TestClient
@@ -136,6 +137,30 @@ class TestExperimentLifecycle:
         with TestClient(app) as client:
             response = client.post("/api/experiments/missing/run")
             assert response.status_code == 404
+
+
+class TestRunLocking:
+    async def test_run_returns_409_while_another_run_in_progress(self, app) -> None:  # type: ignore[no-untyped-def]
+        _wire_fake_runtime(app, "qwen3-1.7b-4bit", text='{"intent": "data_query"}')
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            created = await client.post("/api/experiments", json=CLASSIFICATION_CONFIG)
+            assert created.status_code == 201
+            experiment_id = created.json()["id"]
+
+            # Hold the single-run lock exactly as an in-flight run would.
+            async with app.state.runner_lock:
+                conflict = await client.post(f"/api/experiments/{experiment_id}/run")
+                assert conflict.status_code == 409
+                assert "in progress" in conflict.json()["detail"]
+
+            # Once the lock is free, the same request starts the run.
+            started = await client.post(f"/api/experiments/{experiment_id}/run")
+            assert started.status_code == 200
+            assert started.json()["status"] == "started"
+            runs = await client.get(f"/api/experiments/{experiment_id}/runs")
+            assert runs.status_code == 200
+            assert len(runs.json()) == 1
 
 
 class TestDatasetsApi:

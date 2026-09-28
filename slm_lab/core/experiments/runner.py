@@ -90,16 +90,22 @@ class ExperimentRunner:
             self._run_repo.update(run)
             return run
 
-        evaluator = self._evaluator_registry.create(
-            config.evaluator_id, config.evaluator_config
-        )
-        for case in dataset.cases:
-            trace = await self._execute_case(
-                experiment.id, run.id, model_id, case, provider, evaluator, config
+        try:
+            evaluator = self._evaluator_registry.create(
+                config.evaluator_id, config.evaluator_config
             )
-            self._trace_repo.add(trace)
-
-        run.mark_completed()
+            for case in dataset.cases:
+                trace = await self._execute_case(
+                    experiment.id, run.id, model_id, case, provider, evaluator, config
+                )
+                self._trace_repo.add(trace)
+            run.mark_completed()
+        except Exception as exc:
+            # Infrastructure failure (storage, evaluator wiring): attribute it
+            # to the run instead of leaving it stuck in RUNNING, and let the
+            # remaining models still execute.
+            category = categorize_exception(exc)
+            run.mark_failed(category.value, f"{type(exc).__name__}: {exc}")
         self._run_repo.update(run)
         return run
 

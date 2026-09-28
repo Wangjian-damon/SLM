@@ -169,6 +169,42 @@ class TestExperimentRunner:
         assert runs[0].status == RunStatus.FAILED
         assert runs[0].error_category == "MODEL_ERROR"
 
+    async def test_infrastructure_failure_marks_run_failed_and_continues(self, ctx) -> None:  # type: ignore[no-untyped-def]
+        experiment = _experiment(["m-fast", "m-slow"])
+        runner, (experiment_repo, run_repo, trace_repo) = ctx(
+            [
+                FakeProvider(fake_model_def("m-fast"), text='{"intent": "a"}'),
+                FakeProvider(fake_model_def("m-slow"), text='{"intent": "a"}'),
+            ]
+        )
+
+        class FlakyTraceRepo:
+            """Fails the first add() like a mid-run storage outage would."""
+
+            def __init__(self) -> None:
+                self._failed = False
+
+            def add(self, trace: object) -> None:
+                if not self._failed:
+                    self._failed = True
+                    raise RuntimeError("db exploded")
+                trace_repo.add(trace)  # type: ignore[arg-type]
+
+            def __getattr__(self, name: str) -> object:
+                return getattr(trace_repo, name)
+
+        runner._trace_repo = FlakyTraceRepo()  # type: ignore[assignment]
+        experiment_repo.create(experiment)
+        runs = await runner.run_experiment(experiment.id)
+
+        # The affected run is attributed and finished, not stuck in RUNNING.
+        assert runs[0].status == RunStatus.FAILED
+        assert runs[0].error_category == "UNKNOWN"
+        assert "db exploded" in (runs[0].error_message or "")
+        # The failure is contained to its run: the second model still completes.
+        assert runs[1].status == RunStatus.COMPLETED
+        assert len(trace_repo.list_for_run(runs[1].id)) == 3
+
     async def test_invalid_json_marks_invalid_json_category(self, ctx) -> None:  # type: ignore[no-untyped-def]
         experiment = _experiment(["m-fast"])
         runner, (experiment_repo, run_repo, trace_repo) = ctx(
