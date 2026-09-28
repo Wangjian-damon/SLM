@@ -3,11 +3,13 @@
 from slm_lab.core.evaluation.base import Evaluator, EvaluatorRegistry
 
 from .classification.evaluator import ClassificationEvaluator
+from .direct_choice.evaluator import DirectChoiceEvaluator
 from .semantic_router.evaluator import SemanticRouterEvaluator
 from .structured_output.evaluator import StructuredOutputEvaluator
 
 __all__ = [
     "ClassificationEvaluator",
+    "DirectChoiceEvaluator",
     "Evaluator",
     "EvaluatorRegistry",
     "SemanticRouterEvaluator",
@@ -27,4 +29,5 @@ def build_default_registry() -> EvaluatorRegistry:
     registry.register(
         "semantic_router", lambda config: SemanticRouterEvaluator(**config)
     )
+    registry.register("direct_choice", lambda config: DirectChoiceEvaluator(**config))
     return registry

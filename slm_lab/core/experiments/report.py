@@ -81,8 +81,37 @@ def build_model_benchmark(run: Run, traces: list[Trace]) -> ModelBenchmark:
         schema_compliance_rate=_mean_metric(evaluations, "schema_compliance"),
         accuracy=(success_count / len(traces)) if traces else None,
         **semantic,
+        **_calibration_metrics(evaluations),
         p50_latency_ms=_percentile(latencies, 0.50),
         p95_latency_ms=_percentile(latencies, 0.95),
         avg_latency_ms=_mean(latencies),
         avg_tokens_per_second=_mean(tps_values),
     )
+
+
+def _calibration_metrics(evaluations: list) -> dict[str, float | None]:
+    """Top-1 confidence and 10-bin ECE from direct-choice evaluations.
+
+    Pairs (top1_probability, accuracy) per judgeable case; cases without both
+    values (e.g. N/A golden answers, or non-choice evaluators) are excluded.
+    """
+    pairs = [
+        (confidence, correctness)
+        for evaluation in evaluations
+        if (confidence := evaluation.metrics.get("top1_probability")) is not None
+        and (correctness := evaluation.metrics.get("accuracy")) is not None
+    ]
+    if not pairs:
+        return {"avg_top1_probability": None, "ece_10": None}
+    bins: dict[int, list[tuple[float, float]]] = {}
+    for confidence, correctness in pairs:
+        bins.setdefault(min(int(confidence * 10), 9), []).append((confidence, correctness))
+    ece = sum(
+        len(bucket) / len(pairs)
+        * abs(mean(c for c, _ in bucket) - mean(ok for _, ok in bucket))
+        for bucket in bins.values()
+    )
+    return {
+        "avg_top1_probability": mean(confidence for confidence, _ in pairs),
+        "ece_10": ece,
+    }

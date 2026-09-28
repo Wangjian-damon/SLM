@@ -6,6 +6,8 @@ lazily on first chat call and can be released via unload().
 """
 
 import asyncio
+import json
+import math
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator, Sequence
@@ -21,7 +23,40 @@ from slm_lab.core.ports.provider import (
     ChatResponse,
     ModelProvider,
     ProviderHealth,
+    StructuredOutputResult,
 )
+
+_MIN_PREFIX_REUSE = 8
+
+
+def _common_prefix_len(a: list[int], b: list[int]) -> int:
+    n = min(len(a), len(b))
+    i = 0
+    while i < n and a[i] == b[i]:
+        i += 1
+    return i
+
+
+def option_distribution(
+    option_logprobs: dict[str, float], temperature: float | None = None
+) -> dict[str, float]:
+    """Softmax over option logprobs; temperature > 0 reshapes the spread.
+
+    Monotone in the logprobs, so the argmax — and only the argmax — is
+    invariant under temperature. Shared by the MLX provider (online) and the
+    temperature-fitting script (offline refit from stored logprobs).
+    """
+    if temperature is not None and temperature <= 0:
+        raise LabError(ErrorCategory.ARGUMENT_ERROR, "temperature must be > 0")
+    scaled = (
+        {option: logprob for option, logprob in option_logprobs.items()}
+        if temperature is None
+        else {option: logprob / temperature for option, logprob in option_logprobs.items()}
+    )
+    peak = max(scaled.values())
+    exp_shifted = {option: math.exp(value - peak) for option, value in scaled.items()}
+    mass = sum(exp_shifted.values())
+    return {option: weight / mass for option, weight in exp_shifted.items()}
 
 
 class MLXModelProvider(ModelProvider):
@@ -35,6 +70,16 @@ class MLXModelProvider(ModelProvider):
         self._model: Any = None
         self._tokenizer: Any = None
         self._last_peak_memory_mb: float | None = None
+        # Direct-choice prefix reuse (opt-in via models.yaml extra):
+        # one persistent per-layer KV cache; each score_choices call rewinds
+        # it to the longest common prefix with the previous prompt and
+        # prefills only the suffix.
+        self._choice_prefix_cache_enabled = bool(
+            (model.extra or {}).get("choice_prefix_cache", False)
+        )
+        self._choice_cache: list[Any] | None = None
+        self._choice_cache_tokens: list[int] = []
+        self._choice_lock = threading.Lock()
 
     @property
     def model_id(self) -> str:
@@ -60,6 +105,21 @@ class MLXModelProvider(ModelProvider):
     ) -> ChatResponse:
         effective = params or GenerationParams()
         return await asyncio.to_thread(self._chat_blocking, list(messages), effective)
+
+    async def score_choices(
+        self,
+        messages: Sequence[ChatMessage],
+        options: Sequence[str],
+        params: GenerationParams | None = None,
+        temperature: float | None = None,
+    ) -> StructuredOutputResult:
+        if not options:
+            raise LabError(
+                ErrorCategory.ARGUMENT_ERROR, "score_choices requires at least one option"
+            )
+        return await asyncio.to_thread(
+            self._score_choices_blocking, list(messages), list(options), temperature
+        )
 
     async def health(self) -> ProviderHealth:
         if self._loaded:
@@ -145,6 +205,128 @@ class MLXModelProvider(ModelProvider):
                 output_tokens=int(output_tokens) if output_tokens else None,
                 tokens_per_second=float(tokens_per_second) if tokens_per_second else None,
                 peak_memory_mb=self._last_peak_memory_mb,
+            ),
+        )
+
+    def _score_choices_blocking(
+        self,
+        messages: list[ChatMessage],
+        options: list[str],
+        temperature: float | None,
+    ) -> StructuredOutputResult:
+        """Direct choice readout via one forward pass (SemIf-style).
+
+        Each option is mapped to the first token the model would emit for it
+        at the answer position; the option distribution is the softmax of the
+        corresponding logprobs. Nothing is sampled — `temperature` only
+        reshapes the reported distribution (argmax invariant). Options
+        sharing a first token are rejected — they cannot be told apart by
+        first-token readout.
+
+        With choice_prefix_cache enabled in models.yaml, the prompt prefix
+        shared with the previous score_choices call is served from a
+        persistent KV cache and only the suffix is prefilled. Cached and
+        fresh prefills agree in exact arithmetic but can disagree after
+        16-bit rounding on rare inputs — measure when enabling.
+        """
+        # Cases run sequentially through the runner; the lock only guards
+        # against overlapping API-side calls.
+        with self._choice_lock:
+            return self._score_choices_locked(messages, options, temperature)
+
+    def _score_choices_locked(
+        self,
+        messages: list[ChatMessage],
+        options: list[str],
+        temperature: float | None,
+    ) -> StructuredOutputResult:
+        self._ensure_loaded()
+        import mlx.core as mx
+        from mlx_lm.models.cache import make_prompt_cache
+
+        assert self._model is not None and self._tokenizer is not None
+        stripped_options = [option.strip() for option in options]
+        if any(not option for option in stripped_options):
+            raise LabError(
+                ErrorCategory.ARGUMENT_ERROR, "options must be non-empty strings"
+            )
+        first_tokens = [
+            int(token_ids[0])
+            for token_ids in (
+                self._tokenizer.encode(option, add_special_tokens=False)
+                for option in stripped_options
+            )
+            if token_ids
+        ]
+        if len(first_tokens) != len(options):
+            raise LabError(
+                ErrorCategory.ARGUMENT_ERROR,
+                f"option produced no tokens: {options!r}",
+            )
+        first_to_option: dict[int, str] = {}
+        for option, token in zip(stripped_options, first_tokens, strict=True):
+            if token in first_to_option:
+                raise LabError(
+                    ErrorCategory.ARGUMENT_ERROR,
+                    f"options '{first_to_option[token]}' and '{option}' share the "
+                    "same first token; direct readout cannot distinguish them",
+                )
+            first_to_option[token] = option
+
+        prompt_ids = self._prompt_ids(messages)
+        reused_prefix_tokens = 0
+        if self._choice_prefix_cache_enabled:
+            if self._choice_cache is None:
+                self._choice_cache = make_prompt_cache(self._model)
+                self._choice_cache_tokens = []
+            common = _common_prefix_len(prompt_ids, self._choice_cache_tokens)
+            # Keep at least one token in the suffix so a forward pass happens.
+            common = min(common, len(prompt_ids) - 1)
+            if common < _MIN_PREFIX_REUSE:
+                common = 0
+            for layer in self._choice_cache:
+                if layer.offset > common:
+                    if not layer.is_trimmable():
+                        common = 0
+                        break
+                    layer.trim(layer.offset - common)
+            reused_prefix_tokens = common
+            start = time.perf_counter()
+            logits = self._model(
+                mx.array([prompt_ids[common:]]), cache=self._choice_cache
+            )
+            self._choice_cache_tokens = prompt_ids
+        else:
+            start = time.perf_counter()
+            logits = self._model(mx.array([prompt_ids]))
+        last_token_logprobs = logits[0, -1, :] - mx.logsumexp(logits[0, -1, :])
+        option_logprobs = [float(last_token_logprobs[token].item()) for token in first_tokens]
+        total_ms = (time.perf_counter() - start) * 1000.0
+
+        logprobs_by_option = dict(
+            zip(stripped_options, option_logprobs, strict=True)
+        )
+        probabilities = option_distribution(logprobs_by_option, temperature)
+        predicted = max(probabilities, key=lambda option: probabilities[option])
+
+        parsed: dict[str, Any] = {
+            "predicted": predicted,
+            "probabilities": probabilities,
+            "option_logprobs": logprobs_by_option,
+            "reused_prefix_tokens": reused_prefix_tokens,
+        }
+        raw_text = json.dumps(parsed, ensure_ascii=False)
+        return StructuredOutputResult(
+            raw_text=raw_text,
+            parsed=parsed,
+            parse_error=None,
+            performance=PerformanceMetrics(
+                total_latency_ms=total_ms,
+                ttft_ms=total_ms,
+                input_tokens=len(prompt_ids),
+                output_tokens=0,
+                tokens_per_second=None,
+                peak_memory_mb=None,
             ),
         )
 
@@ -269,6 +451,8 @@ class MLXModelProvider(ModelProvider):
             self._model = None
             self._tokenizer = None
             self._loaded = False
+            self._choice_cache = None
+            self._choice_cache_tokens = []
             try:
                 import mlx.core as mx
 

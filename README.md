@@ -62,6 +62,68 @@ uv run python scripts/run_benchmark.py --experiment-id <id>
 
 UI 上等价操作：Experiments 页创建 → Run → Compare 页查看对比、逐 case 排查失败。
 
+### 直接选项读出（direct choice，SemIf 式）
+
+> 2026-09-28 第二轮：新增 KV 前缀复用（models.yaml `extra.choice_prefix_cache`，
+> opt-in）、domain/stage 字段模板与 report 层 ECE 校准指标，见下文实测。
+
+对封闭选项集的判定类任务（分类 / 路由的枚举字段），除生成式路径外还支持
+**直接 logits 读出**：一次前向传播从答案位置的 logits 读出各选项概率，
+零生成 token、无 JSON 解析失败模式，并输出完整概率分布（可做校准分析）。
+参考 [SemIf-OpenJev](https://github.com/TheoLeeCJ/SemIf-OpenJev) 的方法。
+
+```bash
+# 同一数据集上对比 生成式 JSON vs 直接读出 的准确率与延迟
+uv run python scripts/run_choice_ab.py --models qwen3-4b-4bit --field intent
+
+# intent 专用调优模板（字段定义 + one-shot，见 prompts/choice_intent_v1.yaml）
+uv run python scripts/run_choice_ab.py --models qwen3-4b-4bit --field intent \
+    --direct-prompt choice_intent_v1 --skip-generative
+
+# 单独创建 direct_choice 实验：evaluator 需要 options + expected_field
+uv run python scripts/run_benchmark.py --create \
+    --name "Intent via logits x Qwen3-4B" \
+    --models qwen3-4b-4bit \
+    --dataset enterprise-navigator-semantic-router-v1 --dataset-version v2 \
+    --prompt choice_v1 \
+    --evaluator direct_choice \
+    --evaluator-config '{"options": ["data_query", "document_generation", "process_guidance", "compliance_check", "calculation", "account_management", "risk_assessment", "appointment_scheduling"], "expected_field": "intent"}'
+```
+
+约束：选项必须能与首 token 区分（实现会校验，碰撞直接报错）；
+openai-compatible runtime 暂不支持（调用即返回 `NotImplementedError`，
+逐 case 记为 MODEL_ERROR）。
+
+实测（v2 数据集 123 cases，qwen3-4b-4bit，2026-09-28，traces 在库可复查；
+直读均为 choice_*_v1 定义模板 + KV 前缀复用开启）：
+
+| field | generative acc | direct acc | Δ | gen p50 | direct p50 | speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| intent (8) | 91.1% | **95.9%** | +4.8 | 2066 ms | 316 ms | 6.5x |
+| domain (7) | 65.0% | **69.1%** | +4.1 | 2140 ms | 228 ms | 9.4x |
+| stage (5) | 74.0% | **74.8%** | +0.8 | 2134 ms | 227 ms | 9.4x |
+
+模型阶梯（intent 直读）：1.7B 86.2% @ 156 ms / 4B 95.9% @ 316 ms。
+
+要点：
+
+- **三个枚举字段全部同时赢生成式**：准确率更高、延迟低一个量级、输出 token
+  为 0、无 JSON 失败模式。瓶颈在 prompt 语义定义而非读出方法（裸直读
+  choice_v1 intent 只有 82.9%，补定义+one-shot 后到 95.9%）。
+- **KV 前缀复用**（models.yaml `extra.choice_prefix_cache`，opt-in）：system
+  + 定义段（~334 tokens）跨 case 复用，prefill 降 ~4x（intent 1270→316 ms）。
+  复用会以 16-bit 舍入翻转个别 argmax（本轮 4 次 run 中 ±1-2/123 case，
+  intent/domain 不变、stage -1 例、1.7B intent +1 例），开启前应实测。
+- **校准（ECE-10）**：模型普遍过自信——intent 0.040 尚可，domain 0.296、
+  stage 0.239 严重（平均置信 98%+ 但准确率仅 ~70%）。温度缩放已落地：
+  trace 存原始 option logprobs，`scripts/fit_choice_temperature.py` 按 70/30
+  切分拟合 T（argmax 不变量），fitted T 经 evaluator_config 的
+  `choice_temperature` 在线生效。实测（4B）：domain ECE 0.293→0.056、
+  intent 0.040→0.008，准确率逐例不变；domain 留出集 NLL 6.40→1.08。
+  注意拟合按 workload×模型进行，换数据集或模型需重拟合。
+- 剩余错误集中在真实边界 case（calculation↔data_query、process_guidance↔
+  compliance），4B 每字段 ≤5 例；1.7B 另有 calculation↔data_query 混淆。
+
 ## 目录结构
 
 ```
@@ -74,7 +136,7 @@ data/
   reports/       Benchmark 报告导出（gitignored）
 slm_lab/
   core/          领域模型 + 端口 (ports) + 评估引擎 + Experiment Runner
-  evaluators/    structured_output / classification / semantic_router
+  evaluators/    structured_output / classification / semantic_router / direct_choice
   adapters/      mlx / ollama(stub) / openai-compatible / storage(SQLite+文件)
 apps/
   api/           FastAPI（薄层，只做组装与路由）

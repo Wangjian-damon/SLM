@@ -75,6 +75,7 @@ class ReportExporter:
             )
 
         lines += self._semantic_table(report)
+        lines += self._calibration_table(report)
         lines += ["", "## Run records", ""]
         for run in runs:
             status_note = ""
@@ -101,6 +102,28 @@ class ReportExporter:
             + ".",
         ]
         return "\n".join(lines) + "\n"
+
+    def _calibration_table(self, report: ExperimentBenchmarkReport) -> list[str]:
+        """Confidence calibration (direct-choice runs only; N/A otherwise)."""
+        lines = [
+            "",
+            "## Confidence calibration (direct choice)",
+            "",
+            "| Model | Avg Top-1 Confidence | ECE (10 bins) |",
+            "|---|---:|---:|",
+        ]
+        if not any(b.ece_10 is not None for b in report.models):
+            lines += [
+                "| N/A — no direct-choice probability data in this experiment |",
+            ]
+            return lines
+        for benchmark in report.models:
+            lines.append(
+                f"| {benchmark.model_id} "
+                f"| {fmt(benchmark.avg_top1_probability, percent=True)} "
+                f"| {fmt(benchmark.ece_10, percent=True)} |"
+            )
+        return lines
 
     def _semantic_table(self, report: ExperimentBenchmarkReport) -> list[str]:
         lines = [

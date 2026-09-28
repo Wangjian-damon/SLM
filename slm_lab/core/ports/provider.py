@@ -79,6 +79,39 @@ class ModelProvider(ABC):
             performance=response.performance,
         )
 
+    async def score_choices(
+        self,
+        messages: Sequence[ChatMessage],
+        options: Sequence[str],
+        params: GenerationParams | None = None,
+        temperature: float | None = None,
+    ) -> StructuredOutputResult:
+        """Direct choice readout: probability per option, no generated tokens.
+
+        Reads the option distribution straight from model logits in a single
+        forward pass instead of generating an answer and parsing it back. The
+        returned StructuredOutputResult carries:
+
+        - parsed: {"predicted": <argmax option>, "probabilities": {option: p},
+          "option_logprobs": {option: raw logprob}}
+        - raw_text: the same object as JSON (so traces stay auditable)
+
+        Options must be rendered into the prompt by the caller (the choice
+        prompt template lists them verbatim); implementations map each option
+        to its answer-position token(s) to score it.
+
+        `temperature` (softmax over the option logprobs, > 0) reshapes the
+        reported distribution without changing the argmax; None/1.0 keeps the
+        raw softmax. Fitted per-workload values come from
+        scripts/fit_choice_temperature.py.
+
+        Raising NotImplementedError is expected for runtimes without logit
+        access; the runner attributes it per case as MODEL_ERROR.
+        """
+        raise NotImplementedError(
+            f"provider '{self.model_id}' does not support direct choice scoring"
+        )
+
     async def health(self) -> ProviderHealth:
         return ProviderHealth(healthy=True)
 

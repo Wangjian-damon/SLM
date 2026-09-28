@@ -2,6 +2,8 @@
 logic (runner, API) can be exercised without any model runtime."""
 
 import asyncio
+import json
+from collections.abc import Sequence
 
 from slm_lab.core.domain import (
     GenerationParams,
@@ -16,6 +18,7 @@ from slm_lab.core.ports.provider import (
     ChatResponse,
     ModelProvider,
     ProviderHealth,
+    StructuredOutputResult,
 )
 
 
@@ -44,17 +47,23 @@ class FakeProvider(ModelProvider):
         texts: list[str] | None = None,
         delay_seconds: float = 0.0,
         fail_with: Exception | None = None,
+        choice_outputs: list[str] | None = None,
     ) -> None:
         self._model = model
         self.text = text
         self.texts = texts
         self.delay_seconds = delay_seconds
         self.fail_with = fail_with
+        self.choice_outputs = choice_outputs
         self.calls: list[tuple[list[ChatMessage], GenerationParams | None]] = []
+        self.choice_calls: list[
+            tuple[list[ChatMessage], list[str], GenerationParams | None, float | None]
+        ] = []
         self.load_count = 0
         self.unload_count = 0
         self.loaded = False
         self._call_count = 0
+        self._choice_call_count = 0
 
     @property
     def model_id(self) -> str:
@@ -79,6 +88,41 @@ class FakeProvider(ModelProvider):
                 input_tokens=5,
                 output_tokens=3,
                 tokens_per_second=100.0,
+            ),
+        )
+
+    async def score_choices(
+        self,
+        messages: Sequence[ChatMessage],
+        options: Sequence[str],
+        params: GenerationParams | None = None,
+        temperature: float | None = None,
+    ) -> StructuredOutputResult:
+        """Choice double: when choice_outputs is unset, falls through to the
+        port default (NotImplementedError) to exercise unsupported runtimes."""
+        if self.choice_outputs is None:
+            return await super().score_choices(messages, options, params, temperature)
+        if self.delay_seconds:
+            await asyncio.sleep(self.delay_seconds)
+        if self.fail_with is not None:
+            raise self.fail_with
+        self.choice_calls.append((list(messages), list(options), params, temperature))
+        predicted = self.choice_outputs[self._choice_call_count % len(self.choice_outputs)]
+        self._choice_call_count += 1
+        share = round(0.2 / max(len(options) - 1, 1), 6)
+        probabilities = {option: share for option in options}
+        probabilities[predicted] = 1.0 - share * max(len(options) - 1, 1)
+        parsed = {"predicted": predicted, "probabilities": probabilities}
+        return StructuredOutputResult(
+            raw_text=json.dumps(parsed, ensure_ascii=False),
+            parsed=parsed,
+            parse_error=None,
+            performance=PerformanceMetrics(
+                total_latency_ms=0.8,
+                ttft_ms=0.8,
+                input_tokens=7,
+                output_tokens=0,
+                tokens_per_second=None,
             ),
         )
 

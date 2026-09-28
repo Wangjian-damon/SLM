@@ -1,3 +1,4 @@
+import pytest
 from slm_lab.core.domain import (
     ExperimentConfig,
     PerformanceMetrics,
@@ -110,3 +111,47 @@ class TestPercentile:
 
     def test_empty(self) -> None:
         assert _percentile([], 0.5) is None
+
+
+class TestCalibrationMetrics:
+    def test_perfectly_confident_and_correct(self) -> None:
+        run = Run(experiment_id="exp", model_id="m1", config_snapshot=_config())
+        traces = [
+            _trace("c1", passed=True, metrics={"top1_probability": 0.99, "accuracy": 1.0}),
+            _trace("c2", passed=True, metrics={"top1_probability": 0.95, "accuracy": 1.0}),
+        ]
+        benchmark = build_model_benchmark(run, traces)
+        assert benchmark.avg_top1_probability == pytest.approx(0.97)
+        # Bin 9: mean confidence 0.97 vs 100% accuracy -> ECE 0.03.
+        assert benchmark.ece_10 == pytest.approx(0.03)
+
+    def test_overconfident_errors_raise_ece(self) -> None:
+        run = Run(experiment_id="exp", model_id="m1", config_snapshot=_config())
+        traces = [
+            # All wrong while ~0.95 confident: ECE ≈ 0.95.
+            _trace("c1", passed=False, metrics={"top1_probability": 0.95, "accuracy": 0.0}),
+            _trace("c2", passed=False, metrics={"top1_probability": 0.95, "accuracy": 0.0}),
+        ]
+        benchmark = build_model_benchmark(run, traces)
+        assert benchmark.ece_10 == 0.95
+        assert benchmark.avg_top1_probability == 0.95
+
+    def test_unjudgeable_cases_excluded(self) -> None:
+        run = Run(experiment_id="exp", model_id="m1", config_snapshot=_config())
+        traces = [
+            _trace("c1", passed=True, metrics={"top1_probability": 0.9, "accuracy": 1.0}),
+            # N/A golden answer: accuracy None → excluded from calibration.
+            _trace("c2", passed=False, metrics={"top1_probability": 0.4, "accuracy": None}),
+            # Non-choice evaluator trace: no probabilities at all.
+            _trace("c3", passed=True, metrics={}),
+        ]
+        benchmark = build_model_benchmark(run, traces)
+        assert benchmark.avg_top1_probability == pytest.approx(0.9)
+        # Confident (0.9) and correct: the bin is 100% accurate -> ECE 0.1.
+        assert benchmark.ece_10 == pytest.approx(0.1)
+
+    def test_na_without_choice_data(self) -> None:
+        run = Run(experiment_id="exp", model_id="m1", config_snapshot=_config())
+        benchmark = build_model_benchmark(run, [_trace("c1", metrics={})])
+        assert benchmark.avg_top1_probability is None
+        assert benchmark.ece_10 is None

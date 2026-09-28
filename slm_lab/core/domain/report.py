@@ -33,6 +33,11 @@ class ModelBenchmark(BaseModel):
     tool_f1: float | None = None
     tool_set_exact_match: float | None = None
     strict_semantic_accuracy: float | None = None
+    # Calibration quality (populated under evaluator "direct_choice", else None):
+    # mean top-1 probability and 10-bin expected calibration error over cases
+    # where the evaluator could judge the answer.
+    avg_top1_probability: float | None = None
+    ece_10: float | None = None
     # Runtime performance
     p50_latency_ms: float | None = None
     p95_latency_ms: float | None = None

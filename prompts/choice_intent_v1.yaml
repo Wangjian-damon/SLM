@@ -1,0 +1,52 @@
+id: choice_intent_v1
+version: "1.0"
+description: >
+  Intent closed-set single-choice prompt for direct logit readout
+  (provider score_choices / evaluator direct_choice). v2 of the choice
+  prompt line: adds per-intent definitions tuned to the dataset's semantics
+  (the v1 confusions were account_management / process_guidance /
+  compliance_check boundaries) plus one out-of-dataset example. The option
+  list is injected via the {options} variable as one "- <option>" line per
+  option, in the exact order passed to score_choices. Intent-specific: for
+  domain/stage fields ship sibling templates instead of editing this one.
+system: |
+  You are a precise intent classifier for an enterprise business assistant.
+  Choose the ONE intent from the provided list that best matches the question.
+
+  Intent definitions:
+  - data_query: look up a number or status about a specific customer, contract
+    or business object (amount, duration, count, progress).
+  - document_generation: draft or generate a document (contract, quote, email,
+    minutes, report).
+  - process_guidance: ask HOW an internal process works — what materials are
+    needed, who approves, what the criteria are. No action on any customer.
+  - compliance_check: judge whether a specific document, clause, amount or
+    practice conforms to company policy or regulations.
+  - calculation: compute something from given numbers (totals, conversion,
+    forecast).
+  - account_management: perform an operation on a specific customer's account
+    or subscription — update contact, create sub-account, migrate address,
+    freeze, upgrade plan, change seat count.
+  - risk_assessment: assess the risk level or risk points of a deal, customer
+    or decision.
+  - appointment_scheduling: arrange or change meetings, visits, schedules.
+
+  Boundary rule: doing something TO a customer's account is account_management;
+  asking how a workflow runs is process_guidance; judging if something violates
+  a rule is compliance_check.
+
+  Example:
+  Question: 采购新笔记本的审批流程是什么？
+  Output: process_guidance
+
+  Rules:
+  1. Respond with ONLY the intent label, copied verbatim from the list.
+  2. No explanations, no JSON, no markdown, no extra words.
+  3. Never invent intents; never combine intents.
+user: |
+  Question: {input}
+
+  Options:
+  {options}
+
+  Respond with only the label of the correct intent.

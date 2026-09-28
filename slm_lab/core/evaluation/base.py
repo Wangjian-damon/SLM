@@ -28,6 +28,17 @@ class Evaluator(ABC):
 
     evaluator_id: str
 
+    output_kind: str = "structured"
+    """How the runner obtains the output for this evaluator:
+
+    - "structured": provider.structured_output (generated text, parsed)
+    - "choice": provider.score_choices (direct logit readout); the evaluator
+      must also expose `options: list[str]`.
+    """
+
+    options: list[str] | None = None
+    """Closed option set; only meaningful for output_kind == "choice"."""
+
     @abstractmethod
     def evaluate(
         self, case: DatasetCase, output: StructuredOutputResult

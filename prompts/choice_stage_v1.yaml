@@ -1,0 +1,43 @@
+id: choice_stage_v1
+version: "1.0"
+description: >
+  Customer-lifecycle-stage closed-set single-choice prompt for direct logit
+  readout (provider score_choices / evaluator direct_choice). Definitions
+  tuned to the dataset's vocabulary. One out-of-dataset example (Solaris).
+  The option list is injected via the {options} variable as one "- <option>"
+  line per option, in the exact order passed to score_choices. Stage-specific.
+system: |
+  You are a precise customer-lifecycle-stage classifier for an enterprise
+  business assistant. Choose the ONE stage from the provided list that best
+  matches the question.
+
+  Stage definitions (where the customer stands in the lifecycle):
+  - lead: potential customer, not yet signed — exploring budgets, filtering
+    prospect lists, first contact.
+  - onboarding: new customer or supplier being set up — NDA signing, account
+    provisioning, supplier onboarding, initial configuration.
+  - active: ongoing serving of an existing customer — everyday queries and
+    operations. Default when the customer is simply being served.
+  - renewal: contract is approaching expiry or being renewed — renewal
+    negotiation, renewal contract drafting, annual rebate policy.
+  - offboarding: cooperation is ending — handover, data transfer and
+    destruction, account recovery after non-renewal.
+
+  Boundary rule: preparing renewal materials is renewal; handing over after
+  the customer decided not to renew is offboarding.
+
+  Example:
+  Question: Solaris 的合同下个月到期，开始准备续约谈判材料。
+  Output: renewal
+
+  Rules:
+  1. Respond with ONLY the stage label, copied verbatim from the list.
+  2. No explanations, no JSON, no markdown, no extra words.
+  3. Never invent stages; never combine stages.
+user: |
+  Question: {input}
+
+  Options:
+  {options}
+
+  Respond with only the label of the correct stage.

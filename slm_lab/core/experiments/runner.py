@@ -7,6 +7,7 @@ aborts the whole run.
 """
 
 import asyncio
+from typing import Any
 
 from slm_lab.core.domain import Dataset, DatasetCase, Experiment, ExperimentConfig, Run, Trace
 from slm_lab.core.errors import ErrorCategory, LabError
@@ -94,9 +95,26 @@ class ExperimentRunner:
             evaluator = self._evaluator_registry.create(
                 config.evaluator_id, config.evaluator_config
             )
+            choice_options: list[str] | None = None
+            if evaluator.output_kind == "choice":
+                options = getattr(evaluator, "options", None)
+                if not options:
+                    raise LabError(
+                        ErrorCategory.ARGUMENT_ERROR,
+                        f"evaluator '{evaluator.evaluator_id}' declares output_kind "
+                        "'choice' but exposes no options list",
+                    )
+                choice_options = list(options)
             for case in dataset.cases:
                 trace = await self._execute_case(
-                    experiment.id, run.id, model_id, case, provider, evaluator, config
+                    experiment.id,
+                    run.id,
+                    model_id,
+                    case,
+                    provider,
+                    evaluator,
+                    config,
+                    choice_options,
                 )
                 self._trace_repo.add(trace)
             run.mark_completed()
@@ -118,10 +136,22 @@ class ExperimentRunner:
         provider: ModelProvider,
         evaluator: Evaluator,
         config: ExperimentConfig,
+        choice_options: list[str] | None,
     ) -> Trace:
-        messages = self._prompt_renderer.render(
-            config.prompt_template_id, {"input": case.input}
-        )
+        variables: dict[str, Any] = {"input": case.input}
+        choice_options_for_prompt: list[str] | None = None
+        if evaluator.output_kind == "choice":
+            choice_options_for_prompt = choice_options or []
+            variables["options"] = "\n".join(
+                f"- {option}" for option in choice_options_for_prompt
+            )
+        messages = self._prompt_renderer.render(config.prompt_template_id, variables)
+        request: dict[str, Any] = {
+            "messages": [message.model_dump() for message in messages],
+            "generation": config.generation.model_dump(),
+        }
+        if evaluator.output_kind == "choice":
+            request["choice_options"] = choice_options_for_prompt
         trace = Trace(
             experiment_id=experiment_id,
             run_id=run_id,
@@ -129,14 +159,11 @@ class ExperimentRunner:
             case_id=case.id,
             case_input=case.input,
             case_expected=case.expected,
-            request={
-                "messages": [message.model_dump() for message in messages],
-                "generation": config.generation.model_dump(),
-            },
+            request=request,
         )
 
         try:
-            output = await self._invoke(provider, messages, config)
+            output = await self._invoke(provider, messages, config, evaluator)
         except Exception as exc:
             category = categorize_exception(exc)
             trace.error_category = category
@@ -162,10 +189,24 @@ class ExperimentRunner:
         provider: ModelProvider,
         messages: list,
         config: ExperimentConfig,
+        evaluator: Evaluator,
     ) -> StructuredOutputResult:
         schema = config.evaluator_config.get("schema")
 
         async def call() -> StructuredOutputResult:
+            if evaluator.output_kind == "choice":
+                if evaluator.options is None:
+                    raise LabError(
+                        ErrorCategory.ARGUMENT_ERROR,
+                        f"evaluator '{evaluator.evaluator_id}' declares output_kind "
+                        "'choice' but exposes no options list",
+                    )
+                return await provider.score_choices(
+                    messages,
+                    evaluator.options,
+                    config.generation,
+                    temperature=config.evaluator_config.get("choice_temperature"),
+                )
             return await provider.structured_output(
                 messages, config.generation, schema=schema
             )
