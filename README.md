@@ -103,7 +103,11 @@ openai-compatible runtime 暂不支持（调用即返回 `NotImplementedError`�
 | domain (7) | 65.0% | **69.1%** | +4.1 | 2140 ms | 228 ms | 9.4x |
 | stage (5) | 74.0% | **74.8%** | +0.8 | 2134 ms | 227 ms | 9.4x |
 
-模型阶梯（intent 直读）：1.7B 86.2% @ 156 ms / 4B 95.9% @ 316 ms。
+模型阶梯（intent 直读，123 cases；8B 该轮未开前缀复用故延迟不可比）：
+1.7B 86.2% @ 156 ms / 4B 95.9% @ 316 ms / 8B 96.7% @ 2320 ms——4B 是性价比
+拐点（8B +0.8 分换 ~6x 延迟）。温度拟合（70/30 + 留出集）：T* 随模型能力
+递减——1.7B 7.65、4B 5.54、8B 5.86，越弱的模型越过自信（1.7B 留出集
+NLL 4.76→0.76）。
 
 要点：
 
@@ -123,6 +127,11 @@ openai-compatible runtime 暂不支持（调用即返回 `NotImplementedError`�
   注意拟合按 workload×模型进行，换数据集或模型需重拟合。
 - 剩余错误集中在真实边界 case（calculation↔data_query、process_guidance↔
   compliance），4B 每字段 ≤5 例；1.7B 另有 calculation↔data_query 混淆。
+- **置信度门控的混合路由**（scripts/eval_hybrid_routing.py，离线从 traces
+  评估）：tempered 置信度 < tau 的 case 回退生成式复核。domain 上混合同时
+  胜两条纯路径——tau=0.60 时准确率 72.4%（直读 69.1%、生成式 65.0%），
+  延迟 724ms（生成式 2151ms）；intent 直读已近上限，tau=0.95 仍可 +0.8 分
+  （96.7% @ 865ms，29% 回退）。置信度阈值是可用的路由信号。
 
 ## 目录结构
 

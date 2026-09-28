@@ -85,10 +85,18 @@ def _load_cases(db_path: Path, run_ids: list[str]) -> dict[str, list[dict]]:
 
 
 def _nll(cases: list[dict], temperature: float | None) -> float:
+    """Mean NLL of the golden option, computed in log space (no underflow)."""
     total = 0.0
     for case in cases:
-        probs = option_distribution(case["logprobs"], temperature)
-        total -= math.log(probs[case["golden"]])
+        logprobs = case["logprobs"]
+        scaled = (
+            {option: lp for option, lp in logprobs.items()}
+            if temperature is None
+            else {option: lp / temperature for option, lp in logprobs.items()}
+        )
+        peak = max(scaled.values())
+        log_mass = math.log(math.fsum(math.exp(v - peak) for v in scaled.values()))
+        total -= scaled[case["golden"]] - peak - log_mass
     return total / len(cases)
 
 
