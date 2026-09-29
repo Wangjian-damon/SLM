@@ -198,6 +198,47 @@ entities 走聚焦短生成（`entities_v2`）——合并后按**原 semantic_r
 uv run python scripts/run_choice_ab.py --models qwen3-4b-4bit --hybrid
 ```
 
+### 数据集 v3：v2 调优的留出泛化检验
+
+`v3.json`（165 cases）是 v2 全部调优成果的留出验证集：公司名与措辞全新
+（零重叠）、边界 case 加重（calculation↔data_query、process_guidance↔
+compliance_check、account_management 边界）、24% 多工具、实体标注约定成文
+（实体=问题涉及的具体业务对象，绝不含被查询的指标；值逐字；不确定不标）。
+v2 拟合的温度与工具阈值**原封不动**用于 v3——这是生产参数泛化性的直接检验。
+
+| metric | v2 生成式 | v2 hybrid | v3 生成式 | v3 hybrid（v2 参数） |
+|---|---:|---:|---:|---:|
+| intent acc | 91.1% | 95.9% | 86.1% | **94.5%** |
+| domain acc | 65.0% | 69.1% | **68.5%** | 67.9% |
+| stage acc | 74.0% | 75.6% | **85.5%** | 81.2% |
+| entity EM | 22.8% | 26.0% | **34.5%** | 27.3% |
+| tool EM | 79.7% | 80.5% | **80.6%** | 74.5% |
+| STRICT | 8.1% | 10.6% | **17.0%** | 10.9% |
+| avg ms | 2091 | 5304 | 2064 | 5087 |
+
+泛化检验的结论（负结果为主，但都有信息量）：
+
+1. **单选直读的优势泛化**：intent 在 v3 上仍 +8.4 分（94.5% vs 86.1%），
+   读出方法的判别优势是真实的。
+2. **strict 优势不泛化**：v2 参数下 hybrid 在 v3 上反而落后（10.9% vs
+   17.0%）。两个原因：(a) **标注约定质量是一阶因素**——v3 更干净的实体
+   约定让生成式的 entity EM 从 22.8% 跳到 34.5%（hybrid 只到 27.3%），
+   标注质量的收益大于路径选择的差异；(b) **温度/阈值不跨数据集迁移**，
+   工具判定在 v3 上重拟合（T×τ 离线扫描）也只能到 EM 0.758，v3 的多工具
+   混合形态下生成式仍领先。
+3. **生产化必须逐 workload 重拟合 + 用留出集验证**——这条从推测变成了
+   实证结论。
+4. hybrid 的不可替代项：intent 直读优势 + 全链路校准置信度（生成式路径
+   没有概率输出）。
+
+```bash
+# v3 泛化检验复现
+uv run python scripts/run_choice_ab.py --models qwen3-4b-4bit --hybrid \
+    --dataset enterprise-navigator-semantic-router-v1 --version v3 \
+    --intent-temperature 5.5367 --domain-temperature 8.9303 \
+    --stage-temperature 10.5307 --tool-temperature 8.1951 --tool-threshold 0.95
+```
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。

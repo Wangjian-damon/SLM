@@ -1,0 +1,3702 @@
+{
+ "id": "enterprise-navigator-semantic-router-v1",
+ "name": "Enterprise Navigator Semantic Router Benchmark v1",
+ "version": "v3",
+ "task_type": "semantic_routing",
+ "synthetic": true,
+ "description": "v3 hardening set: (1) held-out validation for every v2-tuned knob (choice_* prompt definitions, fitted temperatures, tool threshold) — company names and phrasings are new, nothing carries over from v2; (2) boundary-heavy: calculation-vs-data_query (stored aggregates vs computed values), process_guidance-vs-compliance_check (how a process works vs whether something conforms), account_management-vs-data_query (operating on an account vs reading a field); (3) 25% multi-tool cases (39) so set decisions are actually exercised; (4) entity convention, now part of the asset: entities are the CONCRETE OBJECTS the question is about (company/period/time/amount/document/team/meeting/location/seats/plan_change/duration/position/discount/tax_rate/billing_day), never the metric being queried; values verbatim substrings of the input; leave out when unsure. Still synthetic and hand-authored: supports directional conclusions and production-parameter validation, not formal benchmarks.",
+ "cases": [
+  {
+   "id": "sr3-001",
+   "input": "查一下 Aurora 本月的已开票金额。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora",
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-002",
+   "input": "拉一下 Basalt 上季度的回款明细。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Basalt",
+     "period": "上季度"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-003",
+   "input": "看看 Cobalt 目前的授信额度使用情况。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "credit",
+    "stage": "active",
+    "entities": {
+     "company": "Cobalt"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:credit"
+   ]
+  },
+  {
+   "id": "sr3-004",
+   "input": "调出 Dune 过去一年的全部服务工单记录。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Dune",
+     "period": "过去一年"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-005",
+   "input": "Everest 这周还有几场没关闭的客诉？",
+   "expected": {
+    "intent": "data_query",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Everest",
+     "period": "这周"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-006",
+   "input": "列一下 Flint 所有未履约完成的订单。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Flint"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-007",
+   "input": "Glacier 今年累计采购额是多少？",
+   "expected": {
+    "intent": "data_query",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier",
+     "period": "今年"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-008",
+   "input": "Indigo 的主联系人电话和邮箱是多少？",
+   "expected": {
+    "intent": "data_query",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Indigo"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-009",
+   "input": "查一下 Lagoon 合同里约定的交付周期。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-010",
+   "input": "Maple 团队这个月的坐席使用率是多少？",
+   "expected": {
+    "intent": "data_query",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Maple",
+     "period": "这个月"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-011",
+   "input": "把 Nexus 名下所有在途的合同变更单列出来。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Nexus"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-012",
+   "input": "Onyx 去年的发票开票总额帮我对一下。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Onyx",
+     "period": "去年"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-013",
+   "input": "查一下 Pinnacle 是否还有未支付的账单。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Pinnacle"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-014",
+   "input": "Quartz 渠道本月的返利核算数据拉出来看看。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Quartz",
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-015",
+   "input": "Sierra 的续约意向评级现在是什么？",
+   "expected": {
+    "intent": "data_query",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Sierra"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-016",
+   "input": "帮我看下 Umber 在我们系统里的服务开通进度。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Umber"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-017",
+   "input": "Vertex 的历史投诉里关于响应时长的记录有哪些？",
+   "expected": {
+    "intent": "data_query",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Vertex"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-018",
+   "input": "帮 Willow 起草一份年度服务合同的初稿。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {
+     "company": "Willow",
+     "document": "年度服务合同"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-019",
+   "input": "给 Kite 出一份续约报价单。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Kite",
+     "document": "报价单"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-020",
+   "input": "生成 Aurora 岗位的招聘JD。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora",
+     "document": "招聘JD"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-021",
+   "input": "帮我把本月的客服周报模板生成出来。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "document": "客服周报",
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-022",
+   "input": "给 Basalt 的新账号开通写一份操作指引文档。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Basalt",
+     "document": "操作指引"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-023",
+   "input": "出一份 Cobalt 合作终止后的数据移交清单模板。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "legal",
+    "stage": "offboarding",
+    "entities": {
+     "company": "Cobalt",
+     "document": "数据移交清单"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-024",
+   "input": "帮我起草给 Dune 的续约谈判要点纪要。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Dune",
+     "document": "谈判要点纪要"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-025",
+   "input": "生成一份 Everest 投诉处理的回复函。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Everest",
+     "document": "回复函"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-026",
+   "input": "把 Flint 的对账差异说明整理成一份文档。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Flint",
+     "document": "对账差异说明"
+    },
+    "candidate_tools": [
+     "generate_document",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-027",
+   "input": "给 Glacier 的渠道商写一份年度返利政策说明。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier",
+     "document": "返利政策说明"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-028",
+   "input": "帮我生成 Indigo 的 NDA 保密协议模板。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "legal",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Indigo",
+     "document": "NDA"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-029",
+   "input": "出一份 Lagoon 培训计划的日程安排文档。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon",
+     "document": "培训计划"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-030",
+   "input": "把 Maple 的套餐升级方案写成正式确认函。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Maple",
+     "document": "确认函"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-031",
+   "input": "给 Nexus 起草一份数据服务续约合同初稿。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "legal",
+    "stage": "renewal",
+    "entities": {
+     "company": "Nexus",
+     "document": "续约合同"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-032",
+   "input": "帮我写一份 Onyx 满意度调研问卷。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Onyx",
+     "document": "调研问卷"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-033",
+   "input": "生成 Pinnacle 项目组的季度复盘报告框架。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Pinnacle",
+     "document": "复盘报告",
+     "period": "季度"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-034",
+   "input": "新客户接入的完整流程是怎么走的？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-035",
+   "input": "采购新设备的审批流程需要哪些材料？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-036",
+   "input": "客户投诉升级到二线的判断条件是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-037",
+   "input": "大额折扣审批需要谁签字？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-038",
+   "input": "员工转正的评估流程和材料清单是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-039",
+   "input": "发票红冲的操作步骤是怎么规定的？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-040",
+   "input": "供应商准入评审要走哪些环节？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-041",
+   "input": "客户续约的内部立项流程是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-042",
+   "input": "客户到期不续约后的交接流程怎么走？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "customer_service",
+    "stage": "offboarding",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-043",
+   "input": "合同用印的申请流程和所需材料是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-044",
+   "input": "给客户开通子账号的流程谁来操作？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-045",
+   "input": "试用期延长需要走什么审批？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-046",
+   "input": "季度对账的流程是怎么规定的？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-047",
+   "input": "渠道商返利发放的申请流程是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-048",
+   "input": "数据出境的内部审批流程是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-049",
+   "input": "项目结项要提交哪些材料、走哪些审批？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-050",
+   "input": "客户成功经理的工单转派规则是什么？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-051",
+   "input": "检查 Quartz 合同里的知识产权条款是否合规。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {
+     "company": "Quartz",
+     "document": "合同"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-052",
+   "input": "这份供应商协议的违约金上限符合公司制度吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "legal",
+    "stage": "onboarding",
+    "entities": {
+     "document": "供应商协议"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-053",
+   "input": "帮我确认给 Rivet 的报价单有没有违反最低毛利红线。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Rivet",
+     "document": "报价单"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-054",
+   "input": "审查一下这份招聘启事有没有就业歧视表述。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {
+     "document": "招聘启事"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-055",
+   "input": "客户要求把数据存在境外服务器，这符合我们的规定吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {},
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-056",
+   "input": "检查 Sierra 团队这个月的报销单据是否超标。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Sierra",
+     "period": "这个月"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-057",
+   "input": "Thistle 的授信临时调整方案符合风控制度吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "credit",
+    "stage": "active",
+    "entities": {
+     "company": "Thistle"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:credit"
+   ]
+  },
+  {
+   "id": "sr3-058",
+   "input": "看一下给 Umber 的折扣方案有没有触发审批红线。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Umber"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-059",
+   "input": "这份员工手册里的竞业条款合法有效吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {
+     "document": "员工手册"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-060",
+   "input": "Vertex 的投诉处理时效符合 SLA 承诺吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Vertex"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-061",
+   "input": "检查 Willow 续约合同里的付款周期是否符合标准模板。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "legal",
+    "stage": "renewal",
+    "entities": {
+     "company": "Willow",
+     "document": "续约合同"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-062",
+   "input": "Kite 的数据导出申请符合权限管理规定吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {
+     "company": "Kite"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-063",
+   "input": "帮我看下给 Lagoon 的返利承诺有没有超出政策上限。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-064",
+   "input": "Maple 的发票抬头信息符合税务要求吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Maple"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-065",
+   "input": "这份交接清单的内容符合离场管理规范吗？",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "customer_service",
+    "stage": "offboarding",
+    "entities": {
+     "document": "交接清单"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-066",
+   "input": "检查 Nexus 培训外包合同有没有缺失必备条款。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {
+     "company": "Nexus",
+     "document": "培训外包合同"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-067",
+   "input": "算一下 Aurora 和 Basalt 本月开票金额的差值。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora",
+     "company2": "Basalt",
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-068",
+   "input": "帮我把 Glacier 四个季度的销售额汇总成年度总额。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier",
+     "period": "四个季度"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-069",
+   "input": "计算 Indigo 客诉量的环比增速。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Indigo"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "hard"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-070",
+   "input": "按 13% 税率算一下这笔 120万 项目的含税金额。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "amount": "120万",
+     "tax_rate": "13%"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-071",
+   "input": "帮我算 Lagoon 续约价格上浮 8% 之后是多少。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-072",
+   "input": "估算一下 Maple 增加 5 个坐席后每月成本变化。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Maple",
+     "seats": "5"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-073",
+   "input": "把 Nexus 三笔逾期账款的滞纳金算出来。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Nexus"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-074",
+   "input": "算一下 Onyx 的工单平均解决时长环比变化。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Onyx"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-075",
+   "input": "帮我把 Pinnacle 的年度框架量折算成月均。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Pinnacle",
+     "period": "年度"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-076",
+   "input": "计算 Quartz 渠道返利基数乘以返点比例的金额。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Quartz"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-077",
+   "input": "帮 Rivet 算一下这个项目的毛利额。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Rivet"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-078",
+   "input": "Sierra 的服务费按天折算一个月应该收多少？",
+   "expected": {
+    "intent": "calculation",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Sierra"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-079",
+   "input": "算一下 Thistle 授信额度使用率。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "credit",
+    "stage": "active",
+    "entities": {
+     "company": "Thistle"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:credit"
+   ]
+  },
+  {
+   "id": "sr3-080",
+   "input": "把 Umber 半年的服务时长换算成人工日。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Umber",
+     "period": "半年"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-081",
+   "input": "帮我算 Vertex 投诉率下降到目标值还需要处理多少单。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Vertex"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-082",
+   "input": "计算 Willow 续约两年相比一年续约的差额。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Willow"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "hard"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-083",
+   "input": "把 Aurora 的联系人电话更新成新的号码。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-084",
+   "input": "帮 Basalt 开通子账号并分配报表权限。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Basalt"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-085",
+   "input": "把 Cobalt 的服务地址从北京迁到上海。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Cobalt",
+     "location": "上海"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-086",
+   "input": "冻结 Dune 的测试环境账号。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Dune"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-087",
+   "input": "帮 Everest 把套餐从基础版升专业版。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Everest",
+     "plan_change": "基础版升专业版"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-088",
+   "input": "给 Flint 团队增加 5 个坐席。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Flint",
+     "seats": "5"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-089",
+   "input": "Glacier 的开票信息变更一下，改成新的税号。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-090",
+   "input": "帮 Indigo 重置主账号的管理员密码。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Indigo"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-091",
+   "input": "把 Lagoon 的子账号从三个扩到十个。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-092",
+   "input": "Maple 要求把服务地址迁到深圳，帮他办一下。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Maple",
+     "location": "深圳"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-093",
+   "input": "帮 Nexus 关闭闲置的 API 调用权限。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Nexus"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-094",
+   "input": "给 Onyx 的账号绑定新的财务联系人。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Onyx"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-095",
+   "input": "帮 Pinnacle 开通只读访问的审计账号。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Pinnacle"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-096",
+   "input": "把 Quartz 的计费周期从自然月改到每月25号。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Quartz",
+     "billing_day": "25号"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-097",
+   "input": "帮 Sierra 的离职员工账号做停用，并预约账号回收检查。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "hr",
+    "stage": "active",
+    "entities": {
+     "company": "Sierra"
+    },
+    "candidate_tools": [
+     "manage_account",
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-098",
+   "input": "给 Thistle 的新团队成员批量开通访客权限。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Thistle"
+    },
+    "candidate_tools": [
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-099",
+   "input": "评估一下 Umber 这笔大额订单的交付风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Umber"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-100",
+   "input": "Vertex 最近投诉量上升，评估一下续约风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "customer_service",
+    "stage": "renewal",
+    "entities": {
+     "company": "Vertex"
+    },
+    "candidate_tools": [
+     "assess_risk",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-101",
+   "input": "帮 Willow 分析这次框架签约的商务风险点。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {
+     "company": "Willow"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-102",
+   "input": "给 Aurora 的新授信申请做一份风险评估。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "credit",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:credit"
+   ]
+  },
+  {
+   "id": "sr3-103",
+   "input": "Basalt 要求全部数据本地化部署，评估下项目风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Basalt"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-104",
+   "input": "评估 Cobalt 到期不续约对全年营收的影响风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "sales",
+    "stage": "offboarding",
+    "entities": {
+     "company": "Cobalt"
+    },
+    "candidate_tools": [
+     "assess_risk",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-105",
+   "input": "Dune 的回款账期延长了60天，帮忙评估资金风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Dune",
+     "duration": "60天"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-106",
+   "input": "分析 Everest 投诉升级到监管渠道的风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Everest"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-107",
+   "input": "帮 Flint 评估供应商切换期间的断供风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Flint"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-108",
+   "input": "Glacier 续约要涨价 15%，评估客户流失风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Glacier"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-109",
+   "input": "Indigo 的核心接口频繁超时，评估服务风险等级。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Indigo"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-110",
+   "input": "帮 Kite 评估渠道压货政策的库存风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Kite"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-111",
+   "input": "Lagoon 组织架构调整，评估对项目的交付风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-112",
+   "input": "评估 Maple 升级专业版后的使用成本风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Maple"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-113",
+   "input": "Nexus 计划把三个系统并行跑，评估双轨期风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Nexus"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-114",
+   "input": "帮 Onyx 评估逾期180天账款的坏账风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Onyx",
+     "duration": "180天"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-115",
+   "input": "约 Pinnacle 本周四上午十点开项目启动会。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Pinnacle",
+     "time": "本周四上午十点"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-116",
+   "input": "帮我约 Quartz 的季度业务回顾会。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Quartz"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-117",
+   "input": "和 Rivet 约个时间过一下续约条款。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Rivet"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-118",
+   "input": "把 Sierra 的实施启动会改到下周三。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Sierra",
+     "time": "下周三"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-119",
+   "input": "帮 Thistle 预约周五下午的系统培训。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Thistle",
+     "time": "周五下午"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-120",
+   "input": "约 Umber 的财务对账会议，本月内安排。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Umber",
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-121",
+   "input": "帮我安排 Vertex 的投诉处理专题会。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Vertex"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-122",
+   "input": "和 Willow 约下个月的技术交流拜访。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Willow",
+     "period": "下个月"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-123",
+   "input": "帮 Aurora 的老板和我们的 CTO 约个高层会谈。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-124",
+   "input": "Basalt 的入驻培训改期到下周一下午两点。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Basalt",
+     "time": "下周一下午两点"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-125",
+   "input": "约 Cobalt 做离职交接的最后一场会议。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "customer_service",
+    "stage": "offboarding",
+    "entities": {
+     "company": "Cobalt"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-126",
+   "input": "帮我给 Dune 排一次月度服务复盘电话会。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Dune"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-127",
+   "input": "和 Everest 约本季度末的续约谈判时间。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Everest",
+     "period": "本季度"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-128",
+   "input": "帮 Flint 安排一次设备巡检的现场拜访。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Flint"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-129",
+   "input": "Glacier 想下周和实施团队碰一下升级计划，帮我约。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier",
+     "time": "下周"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-130",
+   "input": "帮 Indigo 预约新账号开通后的使用回访。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "customer_service",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Indigo"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-131",
+   "input": "把 Lagoon 的月度对账会从周二挪到周四。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-132",
+   "input": "帮 Maple 约一次升级专业版后的配置review会议。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Maple"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-133",
+   "input": "查一下 Glacier 四个季度的服务成本，帮我算出平均值。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier",
+     "period": "四个季度"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-134",
+   "input": "起草 Everatch 的续约合同初稿，并检查付款条款是否符合制度。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "legal",
+    "stage": "renewal",
+    "entities": {
+     "company": "Everatch",
+     "document": "续约合同"
+    },
+    "candidate_tools": [
+     "generate_document",
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-135",
+   "input": "先查 Maple 本月的坐席使用量，再帮我把套餐扩到对应规模。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Maple",
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "manage_account"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-136",
+   "input": "评估 Nexus 的双轨运行风险，并确认切换方案符合变更管理规范。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Nexus"
+    },
+    "candidate_tools": [
+     "assess_risk",
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-137",
+   "input": "把 Umber 上季度的投诉明细导出来，整理成一份分析报告文档。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Umber",
+     "period": "上季度"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-138",
+   "input": "审查 Pinnacle 报价单的毛利红线，并把修改建议整理成文档。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Pinnacle",
+     "document": "报价单"
+    },
+    "candidate_tools": [
+     "check_compliance",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-139",
+   "input": "帮 Willow 算一下续约两年和一年+续约的价格对比。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Willow"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-140",
+   "input": "新员工入职流程是什么？顺便给我出一份入职材料清单模板。",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "hr",
+    "stage": "onboarding",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:hr"
+   ]
+  },
+  {
+   "id": "sr3-141",
+   "input": "把 Onyx 逾期账款算出滞纳金，并把催款函生成出来。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Onyx"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-142",
+   "input": "约 Quartz 的月度对账会，并把上期对账差异说明准备好。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Quartz"
+    },
+    "candidate_tools": [
+     "schedule_appointment",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-143",
+   "input": "给 Rivet 升级专业版，并约一次升级后的配置回访。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Rivet",
+     "plan_change": "专业版"
+    },
+    "candidate_tools": [
+     "manage_account",
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-144",
+   "input": "评估 Sierra 的坏账风险，并把评估结论写成备忘录。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Sierra"
+    },
+    "candidate_tools": [
+     "assess_risk",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-145",
+   "input": "查一下 Thistle 的授信使用率，评估下临时调额的风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "credit",
+    "stage": "active",
+    "entities": {
+     "company": "Thistle"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:credit"
+   ]
+  },
+  {
+   "id": "sr3-146",
+   "input": "帮 Vertex 起草投诉回复函，并确认回复口径符合服务规范。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Vertex"
+    },
+    "candidate_tools": [
+     "generate_document",
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-147",
+   "input": "把 Aurora 与 Basalt 本季度的开票数据都拉出来做对比。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "finance",
+    "stage": "active",
+    "entities": {
+     "company": "Aurora",
+     "company2": "Basalt",
+     "period": "本季度"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:finance"
+   ]
+  },
+  {
+   "id": "sr3-148",
+   "input": "给 Indigo 的新账号开通讯权限，并把操作指引文档发我。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Indigo"
+    },
+    "candidate_tools": [
+     "manage_account",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-149",
+   "input": "审查 Lagoon 的数据出境方案是否合规，并评估合规风险等级。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "legal",
+    "stage": "active",
+    "entities": {
+     "company": "Lagoon"
+    },
+    "candidate_tools": [
+     "check_compliance",
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:legal"
+   ]
+  },
+  {
+   "id": "sr3-150",
+   "input": "帮 Dune 预约离场交接会，并把交接清单模板生成出来。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "customer_service",
+    "stage": "offboarding",
+    "entities": {
+     "company": "Dune"
+    },
+    "candidate_tools": [
+     "schedule_appointment",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-151",
+   "input": "把 Glacier 渠道的返利算出来，并检查有没有超出政策上限。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "active",
+    "entities": {
+     "company": "Glacier"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-152",
+   "input": "给 Cobalt 办理服务地址迁移，并更新合同附加信息。",
+   "expected": {
+    "intent": "account_management",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Cobalt"
+    },
+    "candidate_tools": [
+     "manage_account",
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:account_management",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-153",
+   "input": "帮 Flint 查未关闭订单并评估延迟交付风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "operations",
+    "stage": "active",
+    "entities": {
+     "company": "Flint"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-154",
+   "input": "把 Everest 本周客诉汇总后生成周报，并约一场专题会。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Everest",
+     "period": "本周"
+    },
+    "candidate_tools": [
+     "generate_document",
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-155",
+   "input": "计算 Kite 续约涨价的金额，同时评估涨价后的流失风险。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "renewal",
+    "entities": {
+     "company": "Kite"
+    },
+    "candidate_tools": [
+     "run_calculation",
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-157",
+   "input": "帮Basalt生成供应商协议模板，并走一遍准入评审流程的咨询。",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "operations",
+    "stage": "onboarding",
+    "entities": {
+     "company": "Basalt",
+     "document": "供应商协议"
+    },
+    "candidate_tools": [
+     "search_process_knowledge",
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:operations"
+   ]
+  },
+  {
+   "id": "sr3-158",
+   "input": "把 Maple 的投诉处理时效和 SLA 承诺对比一下，评估违约风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "customer_service",
+    "stage": "active",
+    "entities": {
+     "company": "Maple"
+    },
+    "candidate_tools": [
+     "query_business_data",
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:customer_service"
+   ]
+  },
+  {
+   "id": "sr3-159",
+   "input": "把潜在线索里预算超过30万的客户名单拉出来。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "amount": "30万"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-160",
+   "input": "统计本月新录入的线索数量。",
+   "expected": {
+    "intent": "data_query",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "period": "本月"
+    },
+    "candidate_tools": [
+     "query_business_data"
+    ]
+   },
+   "metadata": {
+    "difficulty": "easy"
+   },
+   "tags": [
+    "intent:data_query",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-161",
+   "input": "帮 Larkspur 安排一次初次接触的方案演示会议。",
+   "expected": {
+    "intent": "appointment_scheduling",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "company": "Larkspur"
+    },
+    "candidate_tools": [
+     "schedule_appointment"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:appointment_scheduling",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-162",
+   "input": "给 Marlin 发一份产品介绍手册。",
+   "expected": {
+    "intent": "document_generation",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "company": "Marlin",
+     "document": "产品介绍手册"
+    },
+    "candidate_tools": [
+     "generate_document"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:document_generation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-163",
+   "input": "评估一下 Otter 这条线索的成交风险。",
+   "expected": {
+    "intent": "risk_assessment",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "company": "Otter"
+    },
+    "candidate_tools": [
+     "assess_risk"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:risk_assessment",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-164",
+   "input": "算一下 Plume 这条线索按报价签约的首年合同额。",
+   "expected": {
+    "intent": "calculation",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "company": "Plume"
+    },
+    "candidate_tools": [
+     "run_calculation"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:calculation",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-165",
+   "input": "潜在线索的跟进 SOP 是什么流程？",
+   "expected": {
+    "intent": "process_guidance",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {},
+    "candidate_tools": [
+     "search_process_knowledge"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:process_guidance",
+    "domain:sales"
+   ]
+  },
+  {
+   "id": "sr3-166",
+   "input": "检查给 Swift 的初次报价有没有违反折扣政策。",
+   "expected": {
+    "intent": "compliance_check",
+    "domain": "sales",
+    "stage": "lead",
+    "entities": {
+     "company": "Swift"
+    },
+    "candidate_tools": [
+     "check_compliance"
+    ]
+   },
+   "metadata": {
+    "difficulty": "medium"
+   },
+   "tags": [
+    "intent:compliance_check",
+    "domain:sales"
+   ]
+  }
+ ]
+}
