@@ -123,7 +123,7 @@ json_valid, schema_compliance, required_fields_ratio, enum_accuracy,
 intent_accuracy, domain_accuracy, stage_accuracy, core_exact_match,
 entity_precision, entity_recall, entity_f1, entity_exact_match,
 tool_precision, tool_recall, tool_f1, tool_set_exact_match,
-strict_semantic_accuracy
+strict_semantic_accuracy, strict_semantic_core, strict_semantic_tolerant
 ```
 
 `EvaluationResult.extra` 必含：
@@ -138,3 +138,29 @@ missing_tools, extra_tools, field_mismatches
 - Run 级指标 = Case 级指标的算术平均（None 值剔除后平均；全 None → N/A）
 - `Accuracy`（通过率）= passed case 数 / 总 case 数
 - 报告必须同时呈现结构质量（JSON Valid / Schema Compliance）、语义质量（Core EM、Entity F1、Tool F1、Strict Semantic Accuracy）与运行性能（P50/P95/吞吐），禁止用单一 Accuracy 概括
+
+## 9. v1.1 增量：分级 Strict（2026-09-29）
+
+背景：v2/v3 trace 归因显示实体错误的构成是「多抽常见（27–53% 的 case 含
+多余实体）、漏抽罕见（≤3%）、值错误少见且几乎不可归一化修复」。EM strict
+把「多一个无害实体」与「漏掉关键实体」同权重一票否决，导致 strict 被抽取
+噪声主导，决策管线的差异被淹没。
+
+新增两个**加法**指标（v1.0 全部指标不变，分母不变）：
+
+| 指标 | 定义 | 用途 |
+|---|---|---|
+| `strict_semantic_core` | 结构门通过 ∧ intent/domain/stage 全对 ∧ tool 集合精确匹配。**不含实体**。core 不可判（golden 缺字段）时记 None | 隔离决策管线质量 |
+| `strict_semantic_tolerant` | `strict_semantic_core == 1` ∧ `entity_recall == 1.0`（golden 实体全部命中：不缺、值不错）。**多余实体容忍** | 贴近业务容错的生产行级指标 |
+
+实测对照（2026-09-29，4B）：
+
+| | strict EM | strict core | strict tolerant |
+|---|---:|---:|---:|
+| v2 generative | 8.1% | 42.3% | 21.1% |
+| v2 hybrid | 10.6% | 41.5% | **28.5%** |
+| v3 generative | 17.0% | 46.1% | **30.3%** |
+| v3 hybrid | 10.9% | 40.0% | 29.7% |
+
+结论：EM strict 下 v3 两路径差 6 分；tolerant 口径下基本打平（30.3% vs
+29.7%，在 165-case 噪声内）。对外汇报 strict 时必须注明口径。

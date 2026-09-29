@@ -45,6 +45,8 @@ _SEMANTIC_KEYS = (
     "tool_f1",
     "tool_set_exact_match",
     "strict_semantic_accuracy",
+    "strict_semantic_core",
+    "strict_semantic_tolerant",
 )
 
 
@@ -206,6 +208,28 @@ class SemanticRouterEvaluator(Evaluator):
             else 0.0
         )
         metrics["strict_semantic_accuracy"] = strict
+        # Contract v1.1 additions (additive; EM strict above is unchanged):
+        # - strict_semantic_core isolates the decision pipeline (intent /
+        #   domain / stage / tools) from extraction quality.
+        # - strict_semantic_tolerant tolerates EXTRA entities (harmless
+        #   context downstream) but keeps zero tolerance for missing or
+        #   wrong-valued ones (entity_recall == 1.0). Trace analysis
+        #   (v2/v3, 2026-09-29) showed pure-missing is rare (<=3%) while
+        #   extras are common (27-53%); EM conflates the two.
+        if core_judgeable:
+            strict_core = (
+                1.0
+                if structural.passed and core_ok
+                and tool_metrics["exact_match"] == 1.0
+                else 0.0
+            )
+            metrics["strict_semantic_core"] = strict_core
+            metrics["strict_semantic_tolerant"] = (
+                1.0 if strict_core == 1.0 and entity_metrics["recall"] == 1.0 else 0.0
+            )
+        else:
+            metrics["strict_semantic_core"] = None
+            metrics["strict_semantic_tolerant"] = None
         return self._result(metrics, mismatches, structural, extra, parsed)
 
     def _result(

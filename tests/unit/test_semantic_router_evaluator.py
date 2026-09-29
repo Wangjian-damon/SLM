@@ -213,3 +213,78 @@ class TestSemanticRouterEvaluator:
     def test_order_sensitive_rejected(self) -> None:
         with pytest.raises(ValueError, match="tools_order_sensitive"):
             SemanticRouterEvaluator(**{**CONFIG, "tools_order_sensitive": True})  # type: ignore[arg-type]
+
+
+class TestGradedStrictMetrics:
+    """Contract v1.1: strict_core and strict_tolerant (additive to EM strict)."""
+
+    def test_extra_entities_tolerated_by_tolerant_not_by_em(self) -> None:
+        result = _evaluator().evaluate(
+            _case(),
+            _output(
+                "",
+                {
+                    "intent": "data_query",
+                    "domain": "finance",
+                    "stage": "active",
+                    "entities": {"company": "Acme", "period": "Q3", "seats": "5"},
+                    "candidate_tools": ["query_business_data", "run_calculation"],
+                },
+            ),
+        )
+        assert result.metrics["strict_semantic_core"] == 1.0
+        assert result.metrics["strict_semantic_tolerant"] == 1.0
+        assert result.metrics["strict_semantic_accuracy"] == 0.0  # EM still fails
+
+    def test_missing_entity_breaks_tolerant_but_not_core(self) -> None:
+        result = _evaluator().evaluate(
+            _case(),
+            _output(
+                "",
+                {
+                    "intent": "data_query",
+                    "domain": "finance",
+                    "stage": "active",
+                    "entities": {"company": "Acme"},
+                    "candidate_tools": ["query_business_data", "run_calculation"],
+                },
+            ),
+        )
+        assert result.metrics["strict_semantic_core"] == 1.0
+        assert result.metrics["strict_semantic_tolerant"] == 0.0
+        assert result.metrics["entity_recall"] == 0.5
+
+    def test_wrong_intent_breaks_core_and_tolerant(self) -> None:
+        result = _evaluator().evaluate(
+            _case(),
+            _output(
+                "",
+                {
+                    "intent": "calculation",
+                    "domain": "finance",
+                    "stage": "active",
+                    "entities": {"company": "Acme", "period": "Q3"},
+                    "candidate_tools": ["query_business_data", "run_calculation"],
+                },
+            ),
+        )
+        assert result.metrics["strict_semantic_core"] == 0.0
+        assert result.metrics["strict_semantic_tolerant"] == 0.0
+
+    def test_unjudgeable_core_is_na_for_graded_stricts(self) -> None:
+        expected = dict(EXPECTED)
+        expected.pop("intent")
+        result = _evaluator().evaluate(
+            _case(expected),
+            _output(
+                "",
+                {
+                    "domain": "finance",
+                    "stage": "active",
+                    "entities": {"company": "Acme", "period": "Q3"},
+                    "candidate_tools": ["query_business_data", "run_calculation"],
+                },
+            ),
+        )
+        assert result.metrics["strict_semantic_core"] is None
+        assert result.metrics["strict_semantic_tolerant"] is None

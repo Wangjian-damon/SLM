@@ -28,6 +28,8 @@ _SEMANTIC_KEYS = (
     "tool_f1",
     "tool_set_exact_match",
     "strict_semantic_accuracy",
+    "strict_semantic_core",
+    "strict_semantic_tolerant",
 )
 
 

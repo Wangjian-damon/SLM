@@ -33,6 +33,11 @@ class ModelBenchmark(BaseModel):
     tool_f1: float | None = None
     tool_set_exact_match: float | None = None
     strict_semantic_accuracy: float | None = None
+    # Contract v1.1 graded stricts (see semantic-router-metric-contract.md):
+    # core = decision pipeline without entities; tolerant = core with extra
+    # entities tolerated (entity_recall == 1.0 required).
+    strict_semantic_core: float | None = None
+    strict_semantic_tolerant: float | None = None
     # Calibration quality (populated under evaluator "direct_choice", else None):
     # mean top-1 probability and 10-bin expected calibration error over cases
     # where the evaluator could judge the answer.

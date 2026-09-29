@@ -131,8 +131,8 @@ class ReportExporter:
             "## Semantic quality (vs golden answer)",
             "",
             "| Model | Intent Acc | Domain Acc | Stage Acc | Core EM | Entity F1 "
-            "| Tool F1 | Strict Semantic |",
-            "|---|---|---|---|---|---|---|---|",
+            "| Tool F1 | Strict | Strict Core | Strict Tolerant |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         if not any(b.strict_semantic_accuracy is not None for b in report.models):
             lines += [
@@ -148,6 +148,8 @@ class ReportExporter:
                 f"| {fmt(benchmark.core_exact_match, percent=True)} "
                 f"| {fmt(benchmark.entity_f1, percent=True)} "
                 f"| {fmt(benchmark.tool_f1, percent=True)} "
-                f"| {fmt(benchmark.strict_semantic_accuracy, percent=True)} |"
+                f"| {fmt(benchmark.strict_semantic_accuracy, percent=True)} "
+                f"| {fmt(benchmark.strict_semantic_core, percent=True)} "
+                f"| {fmt(benchmark.strict_semantic_tolerant, percent=True)} |"
             )
         return lines
