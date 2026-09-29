@@ -20,7 +20,7 @@ from slm_lab.core.domain.evaluation import EvaluationResult
 from slm_lab.core.errors import ErrorCategory
 from slm_lab.core.evaluation.base import Evaluator
 from slm_lab.core.ports.provider import StructuredOutputResult
-from slm_lab.evaluators.semantic_router.evaluator import normalize_text
+from slm_lab.core.text_norm import normalize_text
 
 
 class DirectChoiceEvaluator(Evaluator):

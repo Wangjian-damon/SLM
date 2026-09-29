@@ -294,6 +294,28 @@ evaluator_config（primary 工具 stage）与 binary 变体。
 确定性使同数据同配置的拟合可精确复现）。注意校准 pass 用 binary 工具
 阶段（较慢），生产运行用 primary 阶段。
 
+### 路由服务（serving，2026-09-29）
+
+`POST /api/router/route`：问题进、决策出——hybrid 全 stage 执行 + 逐字段
+校准置信度。配置来自 `config/router.yaml`（由
+`scripts/calibrate_workload.py` 拟合产出，含生效的模型/数据集绑定与拟合
+温度；换数据集或模型必须重跑工作流）。serving 无状态：不写 trace、不建
+experiment。架构上，stage 执行 / merge / 决策规则下沉到
+`slm_lab/core/routing/`（core 只依赖 ports），evaluator、runner、serving
+三方共用同一份实现——行为一致性由构造保证而非测试保证。
+
+```bash
+uv run uvicorn apps.api.main:app --reload
+curl -s localhost:8000/api/router/route -H 'content-type: application/json' \
+    -d '{"input": "帮我看一下 Acme 公司本季度的回款金额是多少。"}'
+# => {"decision": {"intent": "data_query", "domain": "finance", ...},
+#     "confidence": {"intent": {...8 项概率...}, ...}, "latency_ms": ...}
+```
+
+已知限制（README 挂账）：8-way 主工具分布饱和（置信恒 ≈1.0），工具字段
+需要有意义置信度时用 binary stage；entities 走 chat 不吃前缀缓存；单
+question 串行执行，批量调用方应按 stage-major 自行排序（同族 prompt 相邻）。
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。

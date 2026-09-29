@@ -10,7 +10,6 @@ INVALID_JSON > SCHEMA_ERROR > CLASSIFICATION_ERROR > ENTITY_ERROR > TOOL_SELECTI
 Full mismatch detail lives in EvaluationResult.extra.
 """
 
-import unicodedata
 from typing import Any
 
 from slm_lab.core.domain.dataset import DatasetCase
@@ -19,6 +18,7 @@ from slm_lab.core.errors import ErrorCategory
 from slm_lab.core.evaluation.base import Evaluator
 from slm_lab.core.json_utils import parse_json_lenient
 from slm_lab.core.ports.provider import StructuredOutputResult
+from slm_lab.core.text_norm import normalize_text
 from slm_lab.evaluators.structured_output.evaluator import StructuredOutputEvaluator
 
 _CATEGORY_PRIORITY = [
@@ -48,15 +48,6 @@ _SEMANTIC_KEYS = (
     "strict_semantic_core",
     "strict_semantic_tolerant",
 )
-
-
-def normalize_text(value: Any, normalizers: list[str]) -> str:
-    text = str(value)
-    if "unicode" in normalizers:
-        text = unicodedata.normalize("NFKC", text)
-    if "whitespace" in normalizers:
-        text = " ".join(text.split())
-    return text.strip()
 
 
 def _flatten_entities(raw: Any, normalizers: list[str]) -> set[tuple[str, str]]:

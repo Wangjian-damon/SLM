@@ -38,7 +38,7 @@ from slm_lab.core.domain.evaluation import EvaluationResult
 from slm_lab.core.errors import ErrorCategory
 from slm_lab.core.evaluation.base import Evaluator
 from slm_lab.core.ports.provider import StructuredOutputResult
-from slm_lab.evaluators.direct_multi_choice.evaluator import DirectMultiChoiceEvaluator
+from slm_lab.core.routing.hybrid import merge_stage_results, validate_stages
 from slm_lab.evaluators.semantic_router.evaluator import SemanticRouterEvaluator
 
 _STAGE_KINDS = ("choice", "choice_multi", "generation")
@@ -55,32 +55,7 @@ class HybridSemanticRouterEvaluator(Evaluator):
         field_types: dict[str, str] | None = None,
         enums: dict[str, list[Any]] | None = None,
     ) -> None:
-        if not stages:
-            raise ValueError("hybrid_semantic_router requires at least one stage")
-        seen: set[str] = set()
-        self._multi_by_stage: dict[str, DirectMultiChoiceEvaluator] = {}
-        for stage in stages:
-            if stage.get("kind") not in _STAGE_KINDS:
-                raise ValueError(
-                    f"stage {stage.get('id')!r}: kind must be one of {_STAGE_KINDS}"
-                )
-            stage_id = stage.get("id")
-            if not stage_id or stage_id in seen:
-                raise ValueError(
-                    f"stage ids must be non-empty and unique: {stage_id!r}"
-                )
-            seen.add(stage_id)
-            if stage["kind"] == "choice_multi":
-                self._multi_by_stage[stage_id] = DirectMultiChoiceEvaluator(
-                    questions=list(stage["questions"]),
-                    options=list(stage["options"]),
-                    expected_field=str(stage.get("field", stage_id)),
-                    question_variable=str(stage.get("question_variable", "candidate")),
-                    positive_label=str(stage.get("positive_label", "yes")),
-                    choice_temperature=stage.get("choice_temperature"),
-                    primary_by_argmax=bool(stage.get("primary_by_argmax", False)),
-                    positive_threshold=stage.get("positive_threshold"),
-                )
+        validate_stages(stages)
         self.stages = stages
         # The merged output is judged under the unchanged semantic-router
         # contract, so numbers compare 1:1 with the generative path.
@@ -105,7 +80,7 @@ class HybridSemanticRouterEvaluator(Evaluator):
                 extra={"predicted": parsed},
             )
 
-        merged, merge_errors = self._merge(stages)
+        merged, merge_errors = merge_stage_results(self.stages, stages)
         if merge_errors:
             return EvaluationResult(
                 score=None,
@@ -123,46 +98,3 @@ class HybridSemanticRouterEvaluator(Evaluator):
         result = self._semantic.evaluate(case, merged_output)
         result.extra["merged_output"] = merged
         return result
-
-    def _merge(
-        self, stages: dict[str, dict[str, Any]]
-    ) -> tuple[dict[str, Any], list[str]]:
-        merged: dict[str, Any] = {}
-        errors: list[str] = []
-        for stage in self.stages:
-            stage_id = stage["id"]
-            stage_result = stages[stage_id]
-            parsed = stage_result.get("parsed")
-            field = stage.get("field", stage_id)
-            if stage["kind"] == "choice":
-                if isinstance(parsed, dict) and isinstance(parsed.get("predicted"), str):
-                    # wrap_as_list adapts a single-label stage to set-valued
-                    # fields (e.g. the primary-tool readout feeding
-                    # candidate_tools).
-                    merged[field] = (
-                        [parsed["predicted"]] if stage.get("wrap_as_list") else parsed["predicted"]
-                    )
-                else:
-                    errors.append(f"{stage_id}: missing predicted label")
-            elif stage["kind"] == "choice_multi":
-                multi = self._multi_by_stage[stage_id]
-                raw_decisions = (
-                    parsed.get("decisions") if isinstance(parsed, dict) else []
-                )
-                decisions = DirectMultiChoiceEvaluator.normalize_decisions(
-                    list(raw_decisions or []),
-                    multi.options,
-                    multi.questions,
-                )
-                if decisions is None:
-                    errors.append(f"{stage_id}: malformed decisions")
-                    continue
-                merged[field] = sorted(multi.predicted_set(decisions))
-            else:  # generation
-                if isinstance(parsed, dict):
-                    merged[field] = parsed
-                else:
-                    # Lenient: extraction failure degrades to empty and shows
-                    # up in the entity metrics instead of failing the case.
-                    merged[field] = {}
-        return merged, errors

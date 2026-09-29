@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import slm_lab
+import yaml
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -29,6 +30,7 @@ from slm_lab.evaluators import build_default_registry
 from slm_lab.factory import ProviderManager
 
 from .routers import datasets, experiments, health, models, traces
+from .routers import router as router_api
 
 _CORS_ORIGINS = [
     "http://localhost:5173",
@@ -55,6 +57,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.registry = registry
     app.state.providers = ProviderManager(registry, models_dir=settings.data_dir / "models")
     app.state.db = db
+    router_config_path = settings.config_dir / "router.yaml"
+    if router_config_path.exists():
+        try:
+            app.state.router_config = router_api.load_router_config(router_config_path)
+        except (ValueError, yaml.YAMLError) as exc:
+            raise RuntimeError(f"invalid router config: {exc}") from exc
+    else:
+        app.state.router_config = None
     app.state.dataset_repo = DatasetFileRepository(settings.datasets_dir)
     app.state.experiment_repo = SqliteExperimentRepository(db)
     app.state.run_repo = SqliteRunRepository(db)
@@ -87,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(datasets.router, prefix="/api")
     app.include_router(experiments.router, prefix="/api")
     app.include_router(traces.router, prefix="/api")
+    app.include_router(router_api.router)
 
     @app.exception_handler(NotFoundError)
     async def not_found_handler(_: Request, exc: NotFoundError) -> JSONResponse:

@@ -25,6 +25,7 @@ from slm_lab.core.ports import (
     TraceRepository,
 )
 from slm_lab.core.ports.provider import StructuredOutputResult
+from slm_lab.core.routing import hybrid as hybrid_routing
 
 
 def categorize_exception(exc: Exception) -> ErrorCategory:
@@ -452,53 +453,7 @@ class ExperimentRunner:
         config: ExperimentConfig,
         stage: dict[str, Any],
     ) -> tuple[Any, str | None, PerformanceMetrics]:
-        """Run one (stage, case) pair: a readout, a membership question set,
-        or a generation. Returns (parsed, parse_error, performance)."""
-        kind: str = stage["kind"]
-        template_id: str = stage["prompt_template_id"]
-        parse_error: str | None = None
-        if kind in ("choice", "choice_multi"):
-            options = list(stage.get("options", []))
-            variables: dict[str, Any] = {
-                "input": case.input,
-                "options": "\n".join(f"- {option}" for option in options),
-            }
-            if kind == "choice":
-                messages = self._prompt_renderer.render(template_id, variables)
-                result = await provider.score_choices(
-                    messages,
-                    options,
-                    config.generation,
-                    temperature=stage.get("choice_temperature"),
-                )
-                parsed: Any = result.parsed
-            else:
-                question_variable = stage.get("question_variable", "candidate")
-                decisions: list[dict[str, Any]] = []
-                for question in stage.get("questions", []):
-                    variables[question_variable] = question
-                    messages = self._prompt_renderer.render(template_id, variables)
-                    result = await provider.score_choices(
-                        messages,
-                        options,
-                        config.generation,
-                        temperature=stage.get("choice_temperature"),
-                    )
-                    stage_parsed = (
-                        result.parsed if isinstance(result.parsed, dict) else {}
-                    )
-                    decisions.append(
-                        {
-                            "candidate": question,
-                            "predicted": stage_parsed.get("predicted"),
-                            "probabilities": stage_parsed.get("probabilities", {}),
-                            "option_logprobs": stage_parsed.get("option_logprobs", {}),
-                        }
-                    )
-                parsed = {"decisions": decisions}
-        else:  # generation
-            messages = self._prompt_renderer.render(template_id, {"input": case.input})
-            result = await provider.structured_output(messages, config.generation)
-            parsed = result.parsed
-            parse_error = result.parse_error
-        return parsed, parse_error, result.performance
+        """Run one (stage, case) pair via the shared core executor."""
+        return await hybrid_routing.execute_stage(
+            provider, self._prompt_renderer, case.input, stage, config.generation
+        )

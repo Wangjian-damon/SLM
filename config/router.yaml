@@ -1,0 +1,67 @@
+# Hybrid semantic router serving config.
+#
+# Fitted by scripts/calibrate_workload.py (2026-09-29, qwen3-4b-4bit,
+# dataset enterprise-navigator-semantic-router-v1@v3). Valid for THIS
+# dataset x THIS model only — rerun the workflow when either changes.
+# Stage list mirrors the hybrid_semantic_router evaluator contract; the
+# tools stage uses the single primary-tool readout (8-way). The 8-way
+# distribution is saturated (confidence ~1.0), so no tools temperature.
+
+id: enterprise-navigator-hybrid
+version: "1.0"
+model_id: qwen3-4b-4bit
+dataset_id: enterprise-navigator-semantic-router-v1
+dataset_version: v3
+timeout_seconds: 30
+stages:
+  - id: intent
+    kind: choice
+    prompt_template_id: choice_intent_v1
+    options:
+      - data_query
+      - document_generation
+      - process_guidance
+      - compliance_check
+      - calculation
+      - account_management
+      - risk_assessment
+      - appointment_scheduling
+    choice_temperature: 4.8889
+  - id: domain
+    kind: choice
+    prompt_template_id: choice_domain_v1
+    options:
+      - credit
+      - customer_service
+      - finance
+      - hr
+      - legal
+      - operations
+      - sales
+    choice_temperature: 9.0681
+  - id: stage
+    kind: choice
+    prompt_template_id: choice_stage_v1
+    options:
+      - active
+      - lead
+      - offboarding
+      - onboarding
+      - renewal
+    choice_temperature: 8.5927
+  - id: candidate_tools
+    kind: choice
+    prompt_template_id: choice_tools8_v1
+    wrap_as_list: true
+    options:
+      - query_business_data
+      - generate_document
+      - search_process_knowledge
+      - check_compliance
+      - run_calculation
+      - manage_account
+      - assess_risk
+      - schedule_appointment
+  - id: entities
+    kind: generation
+    prompt_template_id: entities_v2
