@@ -270,6 +270,30 @@ v3 实测（165 cases，4B）：
 因 KV 复用 16-bit 数值效应翻转 2 例，已知行为）。hybrid 与生成式的延迟
 差距从 2.5x 缩到 1.2x，且 hybrid 保有校准置信度与 intent 优势。
 
+### 逐 workload 校准工作流（2026-09-29）
+
+温度与阈值不跨数据集迁移（v3 泛化检验的实证结论），因此参数上生产前的
+最后一步是逐 workload 重拟合。`scripts/calibrate_workload.py` 把它串成
+一条命令：
+
+```bash
+uv run python scripts/calibrate_workload.py \
+    --dataset enterprise-navigator-semantic-router-v1 --version v3
+# 已有校准 run 时可跳过 GPU 阶段：
+uv run python scripts/calibrate_workload.py --run-id <run_id> ...
+```
+
+流程：① 校准 pass——hybrid + binary 工具 stage + 原始 softmax 跑一遍
+（logprobs 全量入库，拟合不需要再跑模型）；② 拟合——三个枚举字段温度
+（NLL 最小化，70/30 切分 + 留出集 NLL/ECE）+ 工具温度与判定规则/τ
+（fit split 上 F1 最优，留出集汇报）；③ 产出可直接粘贴的生产
+evaluator_config（primary 工具 stage）与 binary 变体。
+
+验证：在 v2 上端到端重跑，四个拟合值与此前手工拟合**逐位一致**
+（intent 5.5367 / domain 8.9303 / stage 10.5307 / tools 8.1951——推理
+确定性使同数据同配置的拟合可精确复现）。注意校准 pass 用 binary 工具
+阶段（较慢），生产运行用 primary 阶段。
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。
