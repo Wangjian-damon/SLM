@@ -107,18 +107,36 @@ class ExperimentRunner:
                         f"'{evaluator.output_kind}' but exposes no options list",
                     )
                 choice_options = list(options)
-            for case in dataset.cases:
-                trace = await self._execute_case(
+            if evaluator.output_kind == "hybrid":
+                # Stage-major execution: all cases per stage before moving on,
+                # so consecutive prompts share their head and the provider's
+                # prefix cache turns each family into one warm prefill plus
+                # per-case suffixes. Case-major interleaving would re-prefill
+                # a different prompt family at every step.
+                traces = await self._run_hybrid_stage_major(
                     experiment.id,
                     run.id,
                     model_id,
-                    case,
+                    dataset.cases,
                     provider,
                     evaluator,
                     config,
-                    choice_options,
                 )
-                self._trace_repo.add(trace)
+                for trace in traces:
+                    self._trace_repo.add(trace)
+            else:
+                for case in dataset.cases:
+                    trace = await self._execute_case(
+                        experiment.id,
+                        run.id,
+                        model_id,
+                        case,
+                        provider,
+                        evaluator,
+                        config,
+                        choice_options,
+                    )
+                    self._trace_repo.add(trace)
             run.mark_completed()
         except Exception as exc:
             # Infrastructure failure (storage, evaluator wiring): attribute it
@@ -147,20 +165,6 @@ class ExperimentRunner:
             variables["options"] = "\n".join(
                 f"- {option}" for option in choice_options_for_prompt
             )
-        elif evaluator.output_kind == "hybrid":
-            stages = getattr(evaluator, "stages", None)
-            if not stages:
-                raise LabError(
-                    ErrorCategory.ARGUMENT_ERROR,
-                    f"evaluator '{evaluator.evaluator_id}' declares output_kind "
-                    "'hybrid' but exposes no stages",
-                )
-            first = stages[0]
-            variables["options"] = "\n".join(
-                f"- {option}" for option in first.get("options", [])
-            )
-            if first.get("kind") == "choice_multi":
-                variables[first.get("question_variable", "candidate")] = first["questions"][0]
         if evaluator.output_kind == "choice_multi":
             question_variable = getattr(evaluator, "question_variable", None)
             questions = getattr(evaluator, "questions", None)
@@ -197,8 +201,6 @@ class ExperimentRunner:
                 output = await self._invoke_choice_multi(
                     provider, case, config, evaluator
                 )
-            elif evaluator.output_kind == "hybrid":
-                output = await self._invoke_hybrid(provider, case, config, evaluator)
             else:
                 output = await self._invoke(provider, messages, config, evaluator)
         except Exception as exc:
@@ -319,108 +321,184 @@ class ExperimentRunner:
             return await asyncio.wait_for(call(), timeout=config.generation.timeout_seconds)
         return await call()
 
-    async def _invoke_hybrid(
+    async def _run_hybrid_stage_major(
         self,
+        experiment_id: str,
+        run_id: str,
+        model_id: str,
+        cases: list[DatasetCase],
         provider: ModelProvider,
-        case: DatasetCase,
-        config: ExperimentConfig,
         evaluator: Evaluator,
-    ) -> StructuredOutputResult:
-        """Execute the evaluator's declarative stages in order.
+        config: ExperimentConfig,
+    ) -> list[Trace]:
+        """Execute hybrid stages STAGE-MAJOR: every case of a stage before the
+        next stage starts.
 
-        choice / choice_multi stages go through provider.score_choices (KV
-        prefix reuse applies), generation stages through
-        provider.structured_output. Performance is aggregated across stages:
-        sequential wall time, summed tokens.
+        Consecutive prompts within one stage share their head (system prompt
+        + definitions), so the provider's prefix cache serves each family as
+        one warm prefill plus per-case suffixes. Case-major interleaving
+        would switch prompt family at every call and re-prefill the full
+        prompt (~3ms/token on 4B MLX) — measured 4x slower end to end.
+
+        A failed (stage, case) call degrades only that stage result (the
+        evaluator's merge decides how the failure shows up) instead of
+        failing the whole case.
         """
         stages: list[dict[str, Any]] = list(getattr(evaluator, "stages", []) or [])
+        stage_results: dict[str, dict[str, dict[str, Any]]] = {
+            case.id: {} for case in cases
+        }
+        latency = {case.id: 0.0 for case in cases}
+        input_tokens = {case.id: 0 for case in cases}
+        output_tokens = {case.id: 0 for case in cases}
+        ttft: dict[str, float | None] = {case.id: None for case in cases}
+        stage_error: dict[str, str | None] = {case.id: None for case in cases}
 
-        async def call() -> StructuredOutputResult:
-            stage_outputs: dict[str, dict[str, Any]] = {}
-            total_latency_ms = 0.0
-            total_input_tokens = 0
-            total_output_tokens = 0
-            ttft_ms: float | None = None
-            for stage in stages:
-                kind: str = stage["kind"]
-                template_id: str = stage["prompt_template_id"]
-                parse_error: str | None = None
-                if kind in ("choice", "choice_multi"):
-                    options = list(stage.get("options", []))
-                    variables: dict[str, Any] = {
-                        "input": case.input,
-                        "options": "\n".join(f"- {option}" for option in options),
-                    }
-                    if kind == "choice":
-                        messages = self._prompt_renderer.render(template_id, variables)
-                        result = await provider.score_choices(
-                            messages,
-                            options,
-                            config.generation,
-                            temperature=stage.get("choice_temperature"),
+        for stage in stages:
+            for case in cases:
+                try:
+                    stage_coro = self._execute_hybrid_stage(
+                        provider, case, config, stage
+                    )
+                    if config.generation.timeout_seconds is not None:
+                        parsed, parse_error, performance = await asyncio.wait_for(
+                            stage_coro, timeout=config.generation.timeout_seconds
                         )
-                        parsed: Any = result.parsed
                     else:
-                        question_variable = stage.get("question_variable", "candidate")
-                        decisions: list[dict[str, Any]] = []
-                        for question in stage.get("questions", []):
-                            variables[question_variable] = question
-                            messages = self._prompt_renderer.render(template_id, variables)
-                            result = await provider.score_choices(
-                                messages,
-                                options,
-                                config.generation,
-                                temperature=stage.get("choice_temperature"),
-                            )
-                            stage_parsed = (
-                                result.parsed if isinstance(result.parsed, dict) else {}
-                            )
-                            decisions.append(
-                                {
-                                    "candidate": question,
-                                    "predicted": stage_parsed.get("predicted"),
-                                    "probabilities": stage_parsed.get("probabilities", {}),
-                                    "option_logprobs": stage_parsed.get(
-                                        "option_logprobs", {}
-                                    ),
-                                }
-                            )
-                        parsed = {"decisions": decisions}
-                else:  # generation
-                    messages = self._prompt_renderer.render(
-                        template_id, {"input": case.input}
+                        parsed, parse_error, performance = await stage_coro
+                except Exception as exc:
+                    stage_results[case.id][stage["id"]] = {
+                        "kind": stage["kind"],
+                        "parsed": None,
+                        "parse_error": f"{type(exc).__name__}: {exc}",
+                    }
+                    stage_error[case.id] = (
+                        f"{stage['id']}: {type(exc).__name__}: {exc}"
                     )
-                    result = await provider.structured_output(
-                        messages, config.generation
-                    )
-                    parsed = result.parsed
-                    parse_error = result.parse_error
-                stage_outputs[stage["id"]] = {
-                    "kind": kind,
+                    continue
+                stage_results[case.id][stage["id"]] = {
+                    "kind": stage["kind"],
                     "parsed": parsed,
                     "parse_error": parse_error,
                 }
-                performance = result.performance
-                total_latency_ms += performance.total_latency_ms or 0.0
-                total_input_tokens += performance.input_tokens or 0
-                total_output_tokens += performance.output_tokens or 0
-                if ttft_ms is None:
-                    ttft_ms = performance.ttft_ms
-            combined: dict[str, Any] = {"stages": stage_outputs}
-            return StructuredOutputResult(
+                latency[case.id] += performance.total_latency_ms or 0.0
+                input_tokens[case.id] += performance.input_tokens or 0
+                output_tokens[case.id] += performance.output_tokens or 0
+                if ttft[case.id] is None:
+                    ttft[case.id] = performance.ttft_ms
+
+        traces: list[Trace] = []
+        for case in cases:
+            combined: dict[str, Any] = {"stages": stage_results[case.id]}
+            output = StructuredOutputResult(
                 raw_text=json.dumps(combined, ensure_ascii=False),
                 parsed=combined,
                 parse_error=None,
                 performance=PerformanceMetrics(
-                    total_latency_ms=total_latency_ms,
-                    ttft_ms=ttft_ms,
-                    input_tokens=total_input_tokens,
-                    output_tokens=total_output_tokens,
+                    total_latency_ms=latency[case.id],
+                    ttft_ms=ttft[case.id],
+                    input_tokens=input_tokens[case.id],
+                    output_tokens=output_tokens[case.id],
                     tokens_per_second=None,
                     peak_memory_mb=None,
                 ),
             )
+            first_stage = stages[0]
+            first_variables: dict[str, Any] = {
+                "input": case.input,
+                "options": "\n".join(
+                    f"- {option}" for option in first_stage.get("options", [])
+                ),
+            }
+            if first_stage.get("kind") == "choice_multi":
+                first_variables[first_stage.get("question_variable", "candidate")] = (
+                    first_stage.get("questions", [""])[0]
+                )
+            messages = self._prompt_renderer.render(
+                first_stage["prompt_template_id"], first_variables
+            )
+            trace = Trace(
+                experiment_id=experiment_id,
+                run_id=run_id,
+                model_id=model_id,
+                case_id=case.id,
+                case_input=case.input,
+                case_expected=case.expected,
+                request={
+                    "messages": [message.model_dump() for message in messages],
+                    "generation": config.generation.model_dump(),
+                    "hybrid_stages": [stage["id"] for stage in stages],
+                    "scheduling": "stage-major",
+                },
+            )
+            if stage_error[case.id] is not None:
+                trace.error_category = ErrorCategory.MODEL_ERROR
+                trace.error_message = stage_error[case.id]
+            trace.response_text = output.raw_text
+            trace.parsed_output = output.parsed
+            trace.performance = output.performance
+            try:
+                trace.evaluation = evaluator.evaluate(case, output)
+            except Exception as exc:
+                trace.error_category = trace.error_category or categorize_exception(exc)
+                trace.error_message = trace.error_message or f"evaluation failed: {exc}"
+            traces.append(trace)
+        return traces
 
-        if config.generation.timeout_seconds is not None:
-            return await asyncio.wait_for(call(), timeout=config.generation.timeout_seconds)
-        return await call()
+    async def _execute_hybrid_stage(
+        self,
+        provider: ModelProvider,
+        case: DatasetCase,
+        config: ExperimentConfig,
+        stage: dict[str, Any],
+    ) -> tuple[Any, str | None, PerformanceMetrics]:
+        """Run one (stage, case) pair: a readout, a membership question set,
+        or a generation. Returns (parsed, parse_error, performance)."""
+        kind: str = stage["kind"]
+        template_id: str = stage["prompt_template_id"]
+        parse_error: str | None = None
+        if kind in ("choice", "choice_multi"):
+            options = list(stage.get("options", []))
+            variables: dict[str, Any] = {
+                "input": case.input,
+                "options": "\n".join(f"- {option}" for option in options),
+            }
+            if kind == "choice":
+                messages = self._prompt_renderer.render(template_id, variables)
+                result = await provider.score_choices(
+                    messages,
+                    options,
+                    config.generation,
+                    temperature=stage.get("choice_temperature"),
+                )
+                parsed: Any = result.parsed
+            else:
+                question_variable = stage.get("question_variable", "candidate")
+                decisions: list[dict[str, Any]] = []
+                for question in stage.get("questions", []):
+                    variables[question_variable] = question
+                    messages = self._prompt_renderer.render(template_id, variables)
+                    result = await provider.score_choices(
+                        messages,
+                        options,
+                        config.generation,
+                        temperature=stage.get("choice_temperature"),
+                    )
+                    stage_parsed = (
+                        result.parsed if isinstance(result.parsed, dict) else {}
+                    )
+                    decisions.append(
+                        {
+                            "candidate": question,
+                            "predicted": stage_parsed.get("predicted"),
+                            "probabilities": stage_parsed.get("probabilities", {}),
+                            "option_logprobs": stage_parsed.get("option_logprobs", {}),
+                        }
+                    )
+                parsed = {"decisions": decisions}
+        else:  # generation
+            messages = self._prompt_renderer.render(template_id, {"input": case.input})
+            result = await provider.structured_output(messages, config.generation)
+            parsed = result.parsed
+            parse_error = result.parse_error
+        return parsed, parse_error, result.performance

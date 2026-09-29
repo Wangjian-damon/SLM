@@ -183,6 +183,28 @@ async def run_ab(args: argparse.Namespace) -> int:
         ),
     }
     if args.hybrid:
+        tools_stage = (
+            {
+                "id": "candidate_tools",
+                "kind": "choice_multi",
+                "prompt_template_id": "choice_tools_v1",
+                "questions": _tool_registry(dataset.cases),
+                "options": ["no", "yes"],
+                "question_variable": "candidate",
+                "positive_label": "yes",
+                "primary_by_argmax": True,
+                "positive_threshold": args.tool_threshold,
+                "choice_temperature": args.tool_temperature,
+            }
+            if args.tools_stage == "binary"
+            else {
+                "id": "candidate_tools",
+                "kind": "choice",
+                "prompt_template_id": "choice_tools8_v1",
+                "options": _tool_registry(dataset.cases),
+                "wrap_as_list": True,
+            }
+        )
         arms["hybrid"] = ExperimentConfig(
             model_ids=list(args.models),
             dataset_id=args.dataset,
@@ -212,18 +234,7 @@ async def run_ab(args: argparse.Namespace) -> int:
                         "options": _intent_options(dataset.cases, "stage"),
                         "choice_temperature": args.stage_temperature,
                     },
-                    {
-                        "id": "candidate_tools",
-                        "kind": "choice_multi",
-                        "prompt_template_id": "choice_tools_v1",
-                        "questions": _tool_registry(dataset.cases),
-                        "options": ["no", "yes"],
-                        "question_variable": "candidate",
-                        "positive_label": "yes",
-                        "primary_by_argmax": True,
-                        "positive_threshold": args.tool_threshold,
-                        "choice_temperature": args.tool_temperature,
-                    },
+                    tools_stage,
                     {
                         "id": "entities",
                         "kind": "generation",
@@ -368,6 +379,14 @@ def main() -> int:
     parser.add_argument("--stage-temperature", type=float, default=1.0)
     parser.add_argument("--tool-temperature", type=float, default=8.1951)
     parser.add_argument("--tool-threshold", type=float, default=0.95)
+    parser.add_argument(
+        "--tools-stage",
+        dest="tools_stage",
+        choices=["primary", "binary"],
+        default="primary",
+        help="hybrid tools stage: single primary-tool readout (default, "
+        "1 call) or per-candidate yes/no readouts (8 calls)",
+    )
     parser.add_argument(
         "--entities-prompt",
         dest="entities_prompt",

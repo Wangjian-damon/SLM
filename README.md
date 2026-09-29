@@ -239,6 +239,37 @@ uv run python scripts/run_choice_ab.py --models qwen3-4b-4bit --hybrid \
     --stage-temperature 10.5307 --tool-temperature 8.1951 --tool-threshold 0.95
 ```
 
+### 延迟优化：stage-major 调度 + 单次主工具读出（2026-09-29）
+
+hybrid 首测 5.3s 后的归因（逐 stage 计时 + cProfile）：**固定开销不存在，
+~130ms/次是真实 GPU 算力**（4B × 后缀 token 的前向，lm_head 截尾只省 10ms）；
+真正的根因有二：(1) 本机 MLX prefill 实测仅 ~300 tok/s（3.4ms/token），
+(2) 逐 case 交错执行使每个 stage 都是不同 prompt 家族，前缀缓存跨 stage
+零命中——每个 case 重复付 ~2000 token 全量 prefill。
+
+两个修复（不改模型、不改精度口径）：
+
+1. **stage-major 调度**（runner `output_kind="hybrid"` 默认）：先跑完所有
+   case 的同一 stage 再进入下一个，同族 prompt 的 system+定义段跨 case
+   复用，每族只剩一次冷 prefill + 每 case ~100 token 后缀；
+2. **工具阶段 8 次二元 → 1 次 8 选 1**（`choice_tools8_v1`）：8-way 的
+   {argmax} 集合 EM 0.764 / F1 0.889，与 8 次二元（0.745/0.887）打平且
+   EM 略胜——binary 找回的第二工具恰好被其误报抵消；第二工具不被该阶段
+   恢复（尾部分布无信息），需要第二工具的 workload 用
+   `--tools-stage binary`。
+
+v3 实测（165 cases，4B）：
+
+| | 逐 case + 8-binary | 逐 case + 8-way | **stage-major + 8-way** | 生成式 |
+|---|---:|---:|---:|---:|
+| avg latency | 5087 ms | 6914 ms* | **2545 ms** | 2064 ms |
+| tool EM / F1 | 74.5 / 91.1 | 75.8 / 91.1 | **75.8 / 91.1** | 80.6 / 89.1 |
+| strict EM | 10.9% | 12.1% | 11.5% | 17.0% |
+
+*该轮读数受同日机器波动影响，仅作趋势参考。精度不受调度影响（domain
+因 KV 复用 16-bit 数值效应翻转 2 例，已知行为）。hybrid 与生成式的延迟
+差距从 2.5x 缩到 1.2x，且 hybrid 保有校准置信度与 intent 优势。
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。

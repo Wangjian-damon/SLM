@@ -136,7 +136,12 @@ class HybridSemanticRouterEvaluator(Evaluator):
             field = stage.get("field", stage_id)
             if stage["kind"] == "choice":
                 if isinstance(parsed, dict) and isinstance(parsed.get("predicted"), str):
-                    merged[field] = parsed["predicted"]
+                    # wrap_as_list adapts a single-label stage to set-valued
+                    # fields (e.g. the primary-tool readout feeding
+                    # candidate_tools).
+                    merged[field] = (
+                        [parsed["predicted"]] if stage.get("wrap_as_list") else parsed["predicted"]
+                    )
                 else:
                     errors.append(f"{stage_id}: missing predicted label")
             elif stage["kind"] == "choice_multi":
