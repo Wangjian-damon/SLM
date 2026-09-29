@@ -95,6 +95,9 @@ def _arm_stats(traces: list) -> dict:
         "tool_recall": _mean_metric(evaluations, "tool_recall"),
         "tool_f1": _mean_metric(evaluations, "tool_f1"),
         "tool_set_exact_match": _mean_metric(evaluations, "tool_set_exact_match"),
+        "domain_accuracy": _mean_metric(evaluations, "domain_accuracy"),
+        "stage_accuracy": _mean_metric(evaluations, "stage_accuracy"),
+        "entity_exact_match": _mean_metric(evaluations, "entity_exact_match"),
         "cases": len(traces),
     }
 
@@ -179,6 +182,57 @@ async def run_ab(args: argparse.Namespace) -> int:
             generation=GenerationParams(max_tokens=1, temperature=0.0),
         ),
     }
+    if args.hybrid:
+        arms["hybrid"] = ExperimentConfig(
+            model_ids=list(args.models),
+            dataset_id=args.dataset,
+            dataset_version=args.version,
+            prompt_template_id="choice_intent_v1",
+            evaluator_id="hybrid_semantic_router",
+            evaluator_config={
+                "stages": [
+                    {
+                        "id": "intent",
+                        "kind": "choice",
+                        "prompt_template_id": "choice_intent_v1",
+                        "options": options,
+                        "choice_temperature": args.intent_temperature,
+                    },
+                    {
+                        "id": "domain",
+                        "kind": "choice",
+                        "prompt_template_id": "choice_domain_v1",
+                        "options": _intent_options(dataset.cases, "domain"),
+                        "choice_temperature": args.domain_temperature,
+                    },
+                    {
+                        "id": "stage",
+                        "kind": "choice",
+                        "prompt_template_id": "choice_stage_v1",
+                        "options": _intent_options(dataset.cases, "stage"),
+                        "choice_temperature": args.stage_temperature,
+                    },
+                    {
+                        "id": "candidate_tools",
+                        "kind": "choice_multi",
+                        "prompt_template_id": "choice_tools_v1",
+                        "questions": _tool_registry(dataset.cases),
+                        "options": ["no", "yes"],
+                        "question_variable": "candidate",
+                        "positive_label": "yes",
+                        "primary_by_argmax": True,
+                        "positive_threshold": args.tool_threshold,
+                        "choice_temperature": args.tool_temperature,
+                    },
+                    {
+                        "id": "entities",
+                        "kind": "generation",
+                        "prompt_template_id": args.entities_prompt,
+                    },
+                ]
+            },
+            generation=GenerationParams(max_tokens=128, temperature=0.0),
+        )
     if args.skip_generative:
         del arms["generative"]
 
@@ -217,6 +271,19 @@ async def run_ab(args: argparse.Namespace) -> int:
             f"field '{args.field}', {cases} cases =="
         )
         print(f"{'':22}{'generative':>14}{'direct-choice':>16}")
+        if args.hybrid:
+            print(row("intent acc", gen.get("intent_accuracy"), direct.get("intent_accuracy")))
+            print(row("domain acc", gen.get("domain_accuracy"), direct.get("domain_accuracy")))
+            print(row("stage acc", gen.get("stage_accuracy"), direct.get("stage_accuracy")))
+            print(row("entity EM", gen.get("entity_exact_match"), direct.get("entity_exact_match")))
+            print(
+                row(
+                    "tool EM",
+                    gen.get("tool_set_exact_match"),
+                    direct.get("tool_set_exact_match"),
+                )
+            )
+            print(row("tool F1", gen.get("tool_f1"), direct.get("tool_f1")))
         if args.tools:
             print(
                 row(
@@ -289,6 +356,23 @@ def main() -> int:
         dest="tools_prompt",
         default="choice_tools_v1",
         help="prompt template for the tools arm (default: choice_tools_v1)",
+    )
+    parser.add_argument(
+        "--hybrid",
+        action="store_true",
+        help="run the hybrid_semantic_router arm (direct enums+tools, "
+        "generative entities) instead of the single-choice arm",
+    )
+    parser.add_argument("--intent-temperature", type=float, default=5.5367)
+    parser.add_argument("--domain-temperature", type=float, default=8.9303)
+    parser.add_argument("--stage-temperature", type=float, default=1.0)
+    parser.add_argument("--tool-temperature", type=float, default=8.1951)
+    parser.add_argument("--tool-threshold", type=float, default=0.95)
+    parser.add_argument(
+        "--entities-prompt",
+        dest="entities_prompt",
+        default="entities_v2",
+        help="entities stage template for the hybrid arm (default: entities_v2)",
     )
     parser.add_argument(
         "--choice-temperature",

@@ -147,6 +147,20 @@ class ExperimentRunner:
             variables["options"] = "\n".join(
                 f"- {option}" for option in choice_options_for_prompt
             )
+        elif evaluator.output_kind == "hybrid":
+            stages = getattr(evaluator, "stages", None)
+            if not stages:
+                raise LabError(
+                    ErrorCategory.ARGUMENT_ERROR,
+                    f"evaluator '{evaluator.evaluator_id}' declares output_kind "
+                    "'hybrid' but exposes no stages",
+                )
+            first = stages[0]
+            variables["options"] = "\n".join(
+                f"- {option}" for option in first.get("options", [])
+            )
+            if first.get("kind") == "choice_multi":
+                variables[first.get("question_variable", "candidate")] = first["questions"][0]
         if evaluator.output_kind == "choice_multi":
             question_variable = getattr(evaluator, "question_variable", None)
             questions = getattr(evaluator, "questions", None)
@@ -183,6 +197,8 @@ class ExperimentRunner:
                 output = await self._invoke_choice_multi(
                     provider, case, config, evaluator
                 )
+            elif evaluator.output_kind == "hybrid":
+                output = await self._invoke_hybrid(provider, case, config, evaluator)
             else:
                 output = await self._invoke(provider, messages, config, evaluator)
         except Exception as exc:
@@ -294,6 +310,112 @@ class ExperimentRunner:
                     ttft_ms=ttft_ms,
                     input_tokens=total_input_tokens,
                     output_tokens=0,
+                    tokens_per_second=None,
+                    peak_memory_mb=None,
+                ),
+            )
+
+        if config.generation.timeout_seconds is not None:
+            return await asyncio.wait_for(call(), timeout=config.generation.timeout_seconds)
+        return await call()
+
+    async def _invoke_hybrid(
+        self,
+        provider: ModelProvider,
+        case: DatasetCase,
+        config: ExperimentConfig,
+        evaluator: Evaluator,
+    ) -> StructuredOutputResult:
+        """Execute the evaluator's declarative stages in order.
+
+        choice / choice_multi stages go through provider.score_choices (KV
+        prefix reuse applies), generation stages through
+        provider.structured_output. Performance is aggregated across stages:
+        sequential wall time, summed tokens.
+        """
+        stages: list[dict[str, Any]] = list(getattr(evaluator, "stages", []) or [])
+
+        async def call() -> StructuredOutputResult:
+            stage_outputs: dict[str, dict[str, Any]] = {}
+            total_latency_ms = 0.0
+            total_input_tokens = 0
+            total_output_tokens = 0
+            ttft_ms: float | None = None
+            for stage in stages:
+                kind: str = stage["kind"]
+                template_id: str = stage["prompt_template_id"]
+                parse_error: str | None = None
+                if kind in ("choice", "choice_multi"):
+                    options = list(stage.get("options", []))
+                    variables: dict[str, Any] = {
+                        "input": case.input,
+                        "options": "\n".join(f"- {option}" for option in options),
+                    }
+                    if kind == "choice":
+                        messages = self._prompt_renderer.render(template_id, variables)
+                        result = await provider.score_choices(
+                            messages,
+                            options,
+                            config.generation,
+                            temperature=stage.get("choice_temperature"),
+                        )
+                        parsed: Any = result.parsed
+                    else:
+                        question_variable = stage.get("question_variable", "candidate")
+                        decisions: list[dict[str, Any]] = []
+                        for question in stage.get("questions", []):
+                            variables[question_variable] = question
+                            messages = self._prompt_renderer.render(template_id, variables)
+                            result = await provider.score_choices(
+                                messages,
+                                options,
+                                config.generation,
+                                temperature=stage.get("choice_temperature"),
+                            )
+                            stage_parsed = (
+                                result.parsed if isinstance(result.parsed, dict) else {}
+                            )
+                            decisions.append(
+                                {
+                                    "candidate": question,
+                                    "predicted": stage_parsed.get("predicted"),
+                                    "probabilities": stage_parsed.get("probabilities", {}),
+                                    "option_logprobs": stage_parsed.get(
+                                        "option_logprobs", {}
+                                    ),
+                                }
+                            )
+                        parsed = {"decisions": decisions}
+                else:  # generation
+                    messages = self._prompt_renderer.render(
+                        template_id, {"input": case.input}
+                    )
+                    result = await provider.structured_output(
+                        messages, config.generation
+                    )
+                    parsed = result.parsed
+                    parse_error = result.parse_error
+                stage_outputs[stage["id"]] = {
+                    "kind": kind,
+                    "parsed": parsed,
+                    "parse_error": parse_error,
+                }
+                performance = result.performance
+                total_latency_ms += performance.total_latency_ms or 0.0
+                total_input_tokens += performance.input_tokens or 0
+                total_output_tokens += performance.output_tokens or 0
+                if ttft_ms is None:
+                    ttft_ms = performance.ttft_ms
+            combined: dict[str, Any] = {"stages": stage_outputs}
+            return StructuredOutputResult(
+                raw_text=json.dumps(combined, ensure_ascii=False),
+                parsed=combined,
+                parse_error=None,
+                performance=PerformanceMetrics(
+                    total_latency_ms=total_latency_ms,
+                    ttft_ms=ttft_ms,
+                    input_tokens=total_input_tokens,
+                    output_tokens=total_output_tokens,
                     tokens_per_second=None,
                     peak_memory_mb=None,
                 ),

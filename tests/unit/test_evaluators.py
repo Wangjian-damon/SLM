@@ -25,6 +25,7 @@ class TestRegistry:
             "classification",
             "direct_choice",
             "direct_multi_choice",
+            "hybrid_semantic_router",
             "semantic_router",
             "structured_output",
         ]

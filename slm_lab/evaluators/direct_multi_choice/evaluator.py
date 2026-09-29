@@ -50,6 +50,8 @@ class DirectMultiChoiceEvaluator(Evaluator):
         question_variable: str = "candidate",
         positive_label: str = "yes",
         choice_temperature: float | None = None,
+        primary_by_argmax: bool = False,
+        positive_threshold: float | None = None,
     ) -> None:
         self.questions = [str(question).strip() for question in questions]
         if len(self.questions) < 1:
@@ -63,11 +65,15 @@ class DirectMultiChoiceEvaluator(Evaluator):
             raise ValueError(
                 f"positive_label '{positive_label}' must be among the options"
             )
+        if positive_threshold is not None and not 0.0 < positive_threshold <= 1.0:
+            raise ValueError("positive_threshold must be in (0, 1]")
         self.options = cleaned_options
         self._expected_field = expected_field
         self.question_variable = question_variable
         self.positive_label = positive_label
         self.choice_temperature = choice_temperature
+        self._primary_by_argmax = primary_by_argmax
+        self._positive_threshold = positive_threshold
 
     def evaluate(
         self, case: DatasetCase, output: StructuredOutputResult
@@ -91,11 +97,7 @@ class DirectMultiChoiceEvaluator(Evaluator):
         if by_candidate is None:
             return self._malformed()
 
-        predicted_set = {
-            candidate
-            for candidate, decision in by_candidate.items()
-            if decision["predicted"] == self.positive_label
-        }
+        predicted_set = self.predicted_set(by_candidate)
         expected = case.expected.get(self._expected_field)
         expected_set = (
             {normalize_text(item, ["unicode", "whitespace"]) for item in expected}
@@ -148,8 +150,50 @@ class DirectMultiChoiceEvaluator(Evaluator):
             extra=extra,
         )
 
+    def predicted_set(self, by_candidate: dict[str, dict[str, Any]]) -> set[str]:
+        """Membership decision over per-candidate probabilities.
+
+        Default: the per-question predicted label is the vote. With
+        primary_by_argmax the top P(positive_label) candidate is always in
+        the set (a discrimination the readout is strong at), and remaining
+        candidates join only above positive_threshold — this counters the
+        yes-bias of binary membership framing.
+        """
+        if not self._primary_by_argmax and self._positive_threshold is None:
+            return {
+                candidate
+                for candidate, decision in by_candidate.items()
+                if decision["predicted"] == self.positive_label
+            }
+        probabilities = {
+            candidate: float(decision["probabilities"].get(self.positive_label, 0.0))
+            for candidate, decision in by_candidate.items()
+        }
+        if not self._primary_by_argmax:
+            assert self._positive_threshold is not None
+            return {
+                candidate
+                for candidate, probability in probabilities.items()
+                if probability >= self._positive_threshold
+            }
+        primary = max(probabilities, key=lambda candidate: probabilities[candidate])
+        members = {primary}
+        if self._positive_threshold is not None:
+            members |= {
+                candidate
+                for candidate, probability in probabilities.items()
+                if candidate != primary and probability >= self._positive_threshold
+            }
+        return members
+
     def _decisions_by_candidate(
         self, decisions: list[Any]
+    ) -> dict[str, dict[str, Any]] | None:
+        return self.normalize_decisions(decisions, self.options, self.questions)
+
+    @staticmethod
+    def normalize_decisions(
+        decisions: list[Any], options: list[str], questions: list[str]
     ) -> dict[str, dict[str, Any]] | None:
         """Validated {normalized candidate -> decision}; None if malformed."""
         by_candidate: dict[str, dict[str, Any]] = {}
@@ -167,12 +211,12 @@ class DirectMultiChoiceEvaluator(Evaluator):
             key = normalize_text(candidate, ["unicode", "whitespace"])
             if key in by_candidate:
                 return None
-            if predicted not in self.options:
+            if predicted not in options:
                 return None
             by_candidate[key] = {**item, "predicted": predicted}
         if set(by_candidate) != {
             normalize_text(question, ["unicode", "whitespace"])
-            for question in self.questions
+            for question in questions
         }:
             return None
         return by_candidate

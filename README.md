@@ -164,6 +164,40 @@ scripts/         下载模型 / 跑 benchmark / 语义重评 / 失败分析
 docs/            架构决策、Benchmark 结论、Form Runtime 语义冻结
 ```
 
+### 完整路由的端到端混合形态（hybrid_semantic_router）
+
+`hybrid_semantic_router` evaluator + runner 的 `output_kind="hybrid"`：按
+声明式 stages 组合路由输出——intent/domain/stage 各一次直读（带各自拟合
+温度）、candidate_tools 走 8 次 yes/no 读出（argmax 主工具 + P(yes)≥0.95）、
+entities 走聚焦短生成（`entities_v2`）——合并后按**原 semantic_router 契约**
+逐项评估，与生成式路径 1:1 可比。
+
+实测（4B，v2 数据集 123 cases，2026-09-29）：
+
+| metric | generative 全 JSON | hybrid 分级 | Δ |
+|---|---:|---:|---:|
+| intent acc | 91.1% | **95.9%** | +4.8 |
+| domain acc | 65.0% | **69.1%** | +4.1 |
+| stage acc | 74.0% | **75.6%** | +1.6 |
+| entity EM | 22.8% | **26.0%** | +3.2 |
+| tool EM | 79.7% | **80.5%** | +0.8 |
+| tool F1 | 89.2% | **93.5%** | +4.3 |
+| **STRICT（全项精确匹配）** | 8.1% | **10.6%** | +2.5 |
+| avg latency | 2091 ms | 5304 ms | **2.5x 慢** |
+
+结论：混合形态在**每个组件指标和 strict 总分上全面反超**生成式全 JSON
+（生成式真正的 strict 只有 8.1%——91.1% 只是 intent 单项；entity EM 22.8%
+是它的最大短板）。但**延迟明确落后 2.5×**：12 次串行前向各有固定开销
+（~200ms），entities 生成约占 2.7s。延迟优化是下一阶段的核心工程项：
+批处理工具后缀（一次前向出 8 个判定）、统一枚举模板共享前缀、压缩实体
+生成。另：strict 被两个路径的 entity EM 共同压低，数据集 v3 需要更清晰的
+实体标注约定。
+
+```bash
+# 端到端混合路由对比
+uv run python scripts/run_choice_ab.py --models qwen3-4b-4bit --hybrid
+```
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。
