@@ -179,3 +179,63 @@ async def test_mlx_score_choices_prefix_reuse() -> None:
         assert third.parsed["reused_prefix_tokens"] > 0
     finally:
         await provider.unload()
+
+
+async def test_mlx_multi_choice_tool_decisions_share_prefix() -> None:
+    settings = load_settings()
+    registry = YamlModelRegistry(settings.models_config_path)
+    definition = registry.get_model("qwen3-1.7b-4bit")
+    definition = definition.model_copy(
+        update={"extra": {**(definition.extra or {}), "choice_prefix_cache": True}}
+    )
+    provider = MLXModelProvider(
+        definition, local_models_dir=settings.data_dir / "models"
+    )
+    await provider.load()
+    tools = [
+        "query_business_data",
+        "generate_document",
+        "search_process_knowledge",
+        "check_compliance",
+        "run_calculation",
+        "manage_account",
+        "assess_risk",
+        "schedule_appointment",
+    ]
+    try:
+        system = ChatMessage(
+            role="system",
+            content=(
+                "You are deciding whether ONE specific tool should be used to "
+                "serve an enterprise assistant question. Answer yes or no. "
+                "Respond with ONLY yes or no."
+            ),
+        )
+        reused: list[int] = []
+        decisions: dict[str, str] = {}
+        for tool in tools:
+            messages = [
+                system,
+                ChatMessage(
+                    role="user",
+                    content=(
+                        f"Question: 帮 Solaris 起草一份保密协议。\n\nTool: {tool}\n\n"
+                        "Should this tool be used? Options:\n- no\n- yes\n\n"
+                        "Respond with only yes or no."
+                    ),
+                ),
+            ]
+            result = await provider.score_choices(messages, ["no", "yes"])
+            parsed = result.parsed
+            assert parsed["predicted"] in ("no", "yes")
+            decisions[tool] = parsed["predicted"]
+            reused.append(parsed["reused_prefix_tokens"])
+        # First call prefills everything; the other seven must reuse the
+        # shared base prefix (question + tool suffix only).
+        assert reused[0] == 0
+        assert all(count > 0 for count in reused[1:])
+        assert len(decisions) == 8
+        # Drafting an NDA needs a document generator, not an appointment.
+        assert decisions["generate_document"] == "yes"
+    finally:
+        await provider.unload()

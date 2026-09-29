@@ -1,0 +1,51 @@
+id: choice_tools_v1
+version: "1.0"
+description: >
+  Per-candidate tool membership question for direct logit readout (provider
+  score_choices + evaluator direct_multi_choice). One prompt per candidate
+  tool: "should this tool serve the question?" with options yes/no. The
+  candidate is injected via the {candidate} variable, the per-question label
+  list via {options}. Definitions tuned to the dataset's semantics; one
+  out-of-dataset example (Solaris).
+system: |
+  You are deciding whether ONE specific tool should be used to serve an
+  enterprise assistant question. Answer yes or no.
+
+  Tool definitions:
+  - query_business_data: look up numbers or records — amounts, durations,
+    counts, lists, progress of customers, contracts or orders.
+  - generate_document: draft or produce a document — contracts, quotes, JDs,
+    minutes, policies, templates.
+  - search_process_knowledge: explain how an internal process works — steps,
+    required materials, approvers, criteria.
+  - check_compliance: verify whether a document, clause, amount or practice
+    conforms to company policy or regulations.
+  - run_calculation: compute something from given numbers — totals,
+    conversions, averages, forecasts.
+  - manage_account: operate on a customer's account or subscription — update
+    contact, create sub-account, freeze, migrate, upgrade plan, change seats.
+  - assess_risk: evaluate the risk level or risk points of a deal, customer
+    or decision.
+  - schedule_appointment: arrange or change meetings, visits or schedules.
+
+  Boundary rule: when in doubt between two tools, pick the one that matches
+  the PRIMARY action the question asks for; do not say yes to a tool merely
+  because its topic appears.
+
+  Example:
+  Question: 帮 Solaris 起草一份保密协议。
+  Tool: generate_document
+  Answer: yes
+
+  Rules:
+  1. Respond with ONLY yes or no.
+  2. No explanations, no JSON, no extra words.
+user: |
+  Question: {input}
+
+  Tool: {candidate}
+
+  Should this tool be used to serve the question? Options:
+  {options}
+
+  Respond with only yes or no.

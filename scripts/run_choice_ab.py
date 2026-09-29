@@ -46,6 +46,19 @@ def _intent_options(dataset_cases: list, field: str) -> list[str]:
     return [str(value) for value in values]
 
 
+def _tool_registry(dataset_cases: list) -> list[str]:
+    tools = sorted(
+        {
+            tool
+            for case in dataset_cases
+            for tool in (case.expected.get("candidate_tools") or [])
+        }
+    )
+    if len(tools) < 2:
+        raise SystemExit("dataset candidate_tools do not form a registry of >= 2")
+    return [str(tool) for tool in tools]
+
+
 def _percentile(values: list[float], fraction: float) -> float | None:
     if not values:
         return None
@@ -78,6 +91,10 @@ def _arm_stats(traces: list) -> dict:
         "invalid_json": sum(
             1 for t in traces if t.error_category is not None and t.evaluation is None
         ),
+        "tool_precision": _mean_metric(evaluations, "tool_precision"),
+        "tool_recall": _mean_metric(evaluations, "tool_recall"),
+        "tool_f1": _mean_metric(evaluations, "tool_f1"),
+        "tool_set_exact_match": _mean_metric(evaluations, "tool_set_exact_match"),
         "cases": len(traces),
     }
 
@@ -132,17 +149,33 @@ async def run_ab(args: argparse.Namespace) -> int:
             model_ids=list(args.models),
             dataset_id=args.dataset,
             dataset_version=args.version,
-            prompt_template_id=args.direct_prompt,
-            evaluator_id="direct_choice",
-            evaluator_config={
-                "options": options,
-                "expected_field": args.field,
-                **(
-                    {"choice_temperature": args.choice_temperature}
-                    if args.choice_temperature is not None
-                    else {}
-                ),
-            },
+            prompt_template_id=args.tools_prompt
+            if args.tools
+            else args.direct_prompt,
+            evaluator_id="direct_multi_choice" if args.tools else "direct_choice",
+            evaluator_config=(
+                {
+                    "questions": _tool_registry(dataset.cases),
+                    "options": ["no", "yes"],
+                    "expected_field": "candidate_tools",
+                    "question_variable": "candidate",
+                    **(
+                        {"choice_temperature": args.choice_temperature}
+                        if args.choice_temperature is not None
+                        else {}
+                    ),
+                }
+                if args.tools
+                else {
+                    "options": options,
+                    "expected_field": args.field,
+                    **(
+                        {"choice_temperature": args.choice_temperature}
+                        if args.choice_temperature is not None
+                        else {}
+                    ),
+                }
+            ),
             generation=GenerationParams(max_tokens=1, temperature=0.0),
         ),
     }
@@ -184,6 +217,17 @@ async def run_ab(args: argparse.Namespace) -> int:
             f"field '{args.field}', {cases} cases =="
         )
         print(f"{'':22}{'generative':>14}{'direct-choice':>16}")
+        if args.tools:
+            print(
+                row(
+                    "tool EM",
+                    gen.get("tool_set_exact_match"),
+                    direct.get("tool_set_exact_match"),
+                )
+            )
+            print(row("tool F1", gen.get("tool_f1"), direct.get("tool_f1")))
+            print(row("tool precision", gen.get("tool_precision"), direct.get("tool_precision")))
+            print(row("tool recall", gen.get("tool_recall"), direct.get("tool_recall")))
         print(row("accuracy", gen_acc, direct.get("accuracy")))
         print(row("p50 latency (ms)", gen.get("p50_ms"), direct.get("p50_ms"), "0"))
         print(row("p95 latency (ms)", gen.get("p95_ms"), direct.get("p95_ms"), "0"))
@@ -233,6 +277,18 @@ def main() -> int:
         dest="direct_prompt",
         default="choice_v1",
         help="prompt template for the direct-choice arm (default: choice_v1)",
+    )
+    parser.add_argument(
+        "--tools",
+        action="store_true",
+        help="evaluate candidate_tools via per-tool yes/no readout "
+        "(direct_multi_choice) instead of a single-choice field",
+    )
+    parser.add_argument(
+        "--tools-prompt",
+        dest="tools_prompt",
+        default="choice_tools_v1",
+        help="prompt template for the tools arm (default: choice_tools_v1)",
     )
     parser.add_argument(
         "--choice-temperature",

@@ -51,15 +51,44 @@ def _load_cases(db_path: Path, run_ids: list[str]) -> dict[str, list[dict]]:
             ).fetchall()
             for model_id, case_id, expected_raw, parsed_raw in rows:
                 parsed = json.loads(parsed_raw) if parsed_raw else None
+                expected = (json.loads(expected_raw) if expected_raw else {}).get(
+                    expected_field
+                )
+                decisions = (parsed or {}).get("decisions")
+                if isinstance(decisions, list):
+                    # multi run: one binary case per (case, candidate) pair
+                    expected_set = {
+                        str(item).strip() for item in (expected or [])
+                    }
+                    for item in decisions:
+                        logprobs = item.get("option_logprobs")
+                        if not isinstance(logprobs, dict) or not logprobs:
+                            raise SystemExit(
+                                f"run {run_id} trace {case_id} decision has no "
+                                "option_logprobs; regenerate with the current "
+                                "provider version"
+                            )
+                        candidate = str(item.get("candidate", "")).strip()
+                        golden = "yes" if candidate in expected_set else "no"
+                        if golden not in logprobs:
+                            continue  # label outside declared options
+                        per_model.setdefault(model_id, []).append(
+                            {
+                                "case_id": f"{case_id}:{candidate}",
+                                "logprobs": logprobs,
+                                "golden": golden,
+                                "correct": (
+                                    1.0 if item.get("predicted") == golden else 0.0
+                                ),
+                            }
+                        )
+                    continue
                 logprobs = (parsed or {}).get("option_logprobs")
                 if not isinstance(logprobs, dict) or not logprobs:
                     raise SystemExit(
                         f"run {run_id} trace {case_id} has no option_logprobs; "
                         "regenerate it with the current provider version"
                     )
-                expected = (json.loads(expected_raw) if expected_raw else {}).get(
-                    expected_field
-                )
                 golden = next(
                     (
                         option

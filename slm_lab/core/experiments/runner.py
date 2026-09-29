@@ -7,9 +7,11 @@ aborts the whole run.
 """
 
 import asyncio
+import json
 from typing import Any
 
 from slm_lab.core.domain import Dataset, DatasetCase, Experiment, ExperimentConfig, Run, Trace
+from slm_lab.core.domain.metrics import PerformanceMetrics
 from slm_lab.core.errors import ErrorCategory, LabError
 from slm_lab.core.evaluation.base import Evaluator, EvaluatorRegistry
 from slm_lab.core.ports import (
@@ -96,13 +98,13 @@ class ExperimentRunner:
                 config.evaluator_id, config.evaluator_config
             )
             choice_options: list[str] | None = None
-            if evaluator.output_kind == "choice":
+            if evaluator.output_kind in ("choice", "choice_multi"):
                 options = getattr(evaluator, "options", None)
                 if not options:
                     raise LabError(
                         ErrorCategory.ARGUMENT_ERROR,
                         f"evaluator '{evaluator.evaluator_id}' declares output_kind "
-                        "'choice' but exposes no options list",
+                        f"'{evaluator.output_kind}' but exposes no options list",
                     )
                 choice_options = list(options)
             for case in dataset.cases:
@@ -140,18 +142,32 @@ class ExperimentRunner:
     ) -> Trace:
         variables: dict[str, Any] = {"input": case.input}
         choice_options_for_prompt: list[str] | None = None
-        if evaluator.output_kind == "choice":
+        if evaluator.output_kind in ("choice", "choice_multi"):
             choice_options_for_prompt = choice_options or []
             variables["options"] = "\n".join(
                 f"- {option}" for option in choice_options_for_prompt
             )
+        if evaluator.output_kind == "choice_multi":
+            question_variable = getattr(evaluator, "question_variable", None)
+            questions = getattr(evaluator, "questions", None)
+            if not question_variable or not questions:
+                raise LabError(
+                    ErrorCategory.ARGUMENT_ERROR,
+                    f"evaluator '{evaluator.evaluator_id}' declares output_kind "
+                    "'choice_multi' but exposes no questions/question_variable",
+                )
+            variables[question_variable] = questions[0]
         messages = self._prompt_renderer.render(config.prompt_template_id, variables)
         request: dict[str, Any] = {
             "messages": [message.model_dump() for message in messages],
             "generation": config.generation.model_dump(),
         }
-        if evaluator.output_kind == "choice":
+        if evaluator.output_kind in ("choice", "choice_multi"):
             request["choice_options"] = choice_options_for_prompt
+        if evaluator.output_kind == "choice_multi":
+            # One score_choices call per question; messages above show the
+            # first question's prompt, the template + this list reproduce all.
+            request["choice_multi_questions"] = questions
         trace = Trace(
             experiment_id=experiment_id,
             run_id=run_id,
@@ -163,7 +179,12 @@ class ExperimentRunner:
         )
 
         try:
-            output = await self._invoke(provider, messages, config, evaluator)
+            if evaluator.output_kind == "choice_multi":
+                output = await self._invoke_choice_multi(
+                    provider, case, config, evaluator
+                )
+            else:
+                output = await self._invoke(provider, messages, config, evaluator)
         except Exception as exc:
             category = categorize_exception(exc)
             trace.error_category = category
@@ -210,6 +231,74 @@ class ExperimentRunner:
             return await provider.structured_output(
                 messages, config.generation, schema=schema
             )
+        if config.generation.timeout_seconds is not None:
+            return await asyncio.wait_for(call(), timeout=config.generation.timeout_seconds)
+        return await call()
+
+    async def _invoke_choice_multi(
+        self,
+        provider: ModelProvider,
+        case: DatasetCase,
+        config: ExperimentConfig,
+        evaluator: Evaluator,
+    ) -> StructuredOutputResult:
+        """One score_choices call per question (e.g. per candidate tool).
+
+        Prompts share their head across questions and cases, so the MLX
+        prefix cache turns this into one base prefill plus N short suffixes.
+        """
+        questions: list[str] = list(getattr(evaluator, "questions", []) or [])
+        question_variable: str = getattr(evaluator, "question_variable", "")
+        options: list[str] = list(evaluator.options or [])
+        temperature = config.evaluator_config.get("choice_temperature")
+        options_block = "\n".join(f"- {option}" for option in options)
+
+        async def call() -> StructuredOutputResult:
+            decisions: list[dict[str, Any]] = []
+            total_latency_ms = 0.0
+            total_input_tokens = 0
+            ttft_ms: float | None = None
+            for question in questions:
+                variables: dict[str, Any] = {
+                    "input": case.input,
+                    "options": options_block,
+                    question_variable: question,
+                }
+                messages = self._prompt_renderer.render(
+                    config.prompt_template_id, variables
+                )
+                result = await provider.score_choices(
+                    messages, options, config.generation, temperature=temperature
+                )
+                parsed = result.parsed if isinstance(result.parsed, dict) else {}
+                decisions.append(
+                    {
+                        "candidate": question,
+                        "predicted": parsed.get("predicted"),
+                        "probabilities": parsed.get("probabilities", {}),
+                        "option_logprobs": parsed.get("option_logprobs", {}),
+                    }
+                )
+                performance = result.performance
+                total_latency_ms += performance.total_latency_ms or 0.0
+                total_input_tokens += performance.input_tokens or 0
+                if ttft_ms is None:
+                    ttft_ms = performance.ttft_ms
+            combined: dict[str, Any] = {"decisions": decisions}
+            return StructuredOutputResult(
+                raw_text=json.dumps(combined, ensure_ascii=False),
+                parsed=combined,
+                parse_error=None,
+                performance=PerformanceMetrics(
+                    total_latency_ms=total_latency_ms,
+                    ttft_ms=ttft_ms,
+                    input_tokens=total_input_tokens,
+                    output_tokens=0,
+                    tokens_per_second=None,
+                    peak_memory_mb=None,
+                ),
+            )
+
         if config.generation.timeout_seconds is not None:
             return await asyncio.wait_for(call(), timeout=config.generation.timeout_seconds)
         return await call()

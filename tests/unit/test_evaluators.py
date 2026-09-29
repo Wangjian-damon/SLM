@@ -24,6 +24,7 @@ class TestRegistry:
         assert registry.available() == [
             "classification",
             "direct_choice",
+            "direct_multi_choice",
             "semantic_router",
             "structured_output",
         ]

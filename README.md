@@ -127,6 +127,14 @@ NLL 4.76→0.76）。
   注意拟合按 workload×模型进行，换数据集或模型需重拟合。
 - 剩余错误集中在真实边界 case（calculation↔data_query、process_guidance↔
   compliance），4B 每字段 ≤5 例；1.7B 另有 calculation↔data_query 混淆。
+- **工具选择（candidate_tools，集合型判定）**：`direct_multi_choice` evaluator
+  把"哪些工具适用"分解为每工具一次 yes/no 读出（8 次 score_choices，共享
+  前缀）。注意集合型判定的坑：默认阈值 0.5 下 yes-bias 严重（EM 0.407 vs
+  生成式 0.797，召回 0.976 但精确率 0.684）——二元框架对"相关"的工具也心软。
+  温度校准（T*=8.20，984 判定）+ 判定规则调整后反超：主工具取 8 选项
+  argmax、次工具要求 P(yes)≥0.95，留出集 EM 0.811 / F1 0.914（生成式
+  0.797/0.892）。延迟仅 1.2x（1764ms vs 2134ms）：每调用固定开销 + 每 case
+  一次全量 prefill，是后续优化点（批处理或减少调用数）。
 - **置信度门控的混合路由**（scripts/eval_hybrid_routing.py，离线从 traces
   评估）：tempered 置信度 < tau 的 case 回退生成式复核。domain 上混合同时
   胜两条纯路径——tau=0.60 时准确率 72.4%（直读 69.1%、生成式 65.0%），
