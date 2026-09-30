@@ -61,6 +61,21 @@ SCHEMA_MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE traces ADD COLUMN case_expected_json TEXT;
         """,
     ),
+    (
+        3,
+        """
+        CREATE TABLE IF NOT EXISTS router_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            model_id TEXT NOT NULL,
+            input TEXT NOT NULL,
+            decision_json TEXT,
+            confidence_json TEXT,
+            latency_ms REAL,
+            stage_errors_json TEXT
+        )
+        """,
+    ),
 ]
 
 

@@ -316,6 +316,15 @@ curl -s localhost:8000/api/router/route -H 'content-type: application/json' \
 需要有意义置信度时用 binary stage；entities 走 chat 不吃前缀缓存；单
 question 串行执行，批量调用方应按 stage-major 自行排序（同族 prompt 相邻）。
 
+Web UI：Router 页（`localhost:5173` 顶部导航）——输入问题、查看决策卡片与
+逐字段校准置信度条形图。
+
+**流量采集**：router.yaml `log_requests: true`（当前开启）时，每次 /route
+把 问题→决策→置信度 写入 lab 库的 `router_requests` 表（仅内容，无用户
+标识；`GET /api/router/requests?limit=N` 查看）。用途：攒真实问题后重跑
+`scripts/calibrate_workload.py` 完成部署分布上的重校准——v3 泛化检验确立
+的硬要求。`log_requests: false` 即完全无持久化。
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。

@@ -13,6 +13,9 @@ model_id: qwen3-4b-4bit
 dataset_id: enterprise-navigator-semantic-router-v1
 dataset_version: v3
 timeout_seconds: 30
+# Traffic collection for recalibration: persist questions + decisions to
+# the lab database (content only, no user identifiers).
+log_requests: true
 stages:
   - id: intent
     kind: choice

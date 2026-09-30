@@ -4,6 +4,7 @@ import type {
   Experiment,
   ModelBenchmark,
   ModelDefinition,
+  RouterResponse,
   Run,
   Trace,
 } from './types'
@@ -51,6 +52,13 @@ export const api = {
   generate: (id: string, body: GenerateBody) =>
     request<ChatResponse>(`/models/${id}/generate`, { method: 'POST', body: JSON.stringify(body) }),
 
+  // router serving
+  routeQuestion: (input: string) =>
+    request<RouterResponse>('/router/route', {
+      method: 'POST',
+      body: JSON.stringify({ input }),
+    }),
+
   // datasets
   listDatasets: () => request<Dataset[]>('/datasets'),
   getDataset: (id: string, version?: string) =>
@@ -74,3 +82,4 @@ export const api = {
     ),
   getTrace: (traceId: string) => request<Trace>(`/traces/${traceId}`),
 }
+

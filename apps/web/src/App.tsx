@@ -4,6 +4,7 @@ import { DatasetsPage } from './pages/DatasetsPage'
 import { ExperimentDetailPage } from './pages/ExperimentDetailPage'
 import { ExperimentsPage } from './pages/ExperimentsPage'
 import { ModelsPage } from './pages/ModelsPage'
+import { RouterPage } from './pages/RouterPage'
 import { TraceDetailPage } from './pages/TraceDetailPage'
 
 function App() {
@@ -15,6 +16,9 @@ function App() {
       <header className="topbar">
         <span className="brand">SLM Lab</span>
         <nav className="nav">
+          <NavLink to="/router" className={navClass}>
+            Router
+          </NavLink>
           <NavLink to="/models" className={navClass}>
             Models
           </NavLink>
@@ -32,6 +36,7 @@ function App() {
       <main className="content">
         <Routes>
           <Route path="/" element={<Navigate to="/models" replace />} />
+          <Route path="/router" element={<RouterPage />} />
           <Route path="/models" element={<ModelsPage />} />
           <Route path="/datasets" element={<DatasetsPage />} />
           <Route path="/experiments" element={<ExperimentsPage />} />

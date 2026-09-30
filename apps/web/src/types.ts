@@ -132,3 +132,18 @@ export interface ModelBenchmark {
   avg_latency_ms: number | null
   avg_tokens_per_second: number | null
 }
+
+export interface RouterResponse {
+  model_id: string
+  decision: {
+    intent?: string
+    domain?: string
+    stage?: string
+    candidate_tools?: string[]
+    entities?: Record<string, string>
+  }
+  confidence: Record<string, Record<string, number>>
+  stage_errors: string[]
+  latency_ms: number
+  log_error?: string
+}

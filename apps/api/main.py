@@ -23,6 +23,7 @@ from slm_lab.adapters.storage.sqlite.repos import (
     SqliteRunRepository,
     SqliteTraceRepository,
 )
+from slm_lab.adapters.storage.sqlite.router_log import SqliteRouterLog
 from slm_lab.config import Settings, load_settings
 from slm_lab.core.errors import LabError, NotFoundError, ValidationError
 from slm_lab.core.experiments.runner import ExperimentRunner
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.experiment_repo = SqliteExperimentRepository(db)
     app.state.run_repo = SqliteRunRepository(db)
     app.state.trace_repo = SqliteTraceRepository(db)
+    app.state.router_log = SqliteRouterLog(db)
     app.state.evaluator_registry = build_default_registry()
     app.state.prompt_renderer = YamlPromptRenderer(settings.prompts_dir_resolved)
     app.state.report_exporter = ReportExporter(settings.reports_dir)

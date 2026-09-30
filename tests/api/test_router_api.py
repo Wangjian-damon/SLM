@@ -85,3 +85,28 @@ class TestRouterApi:
         client = TestClient(app)
         response = client.post("/api/router/route", json={"input": "问题"})
         assert response.status_code == 404
+
+
+class TestRouterTrafficCollection:
+    def test_route_persists_request_when_enabled(self, app) -> None:  # type: ignore[no-untyped-def]
+        _wire_fake_runtime(
+            app,
+            choice_outputs=["data_query", "finance", "active", "query_business_data"],
+        )
+        client = TestClient(app)
+        response = client.post("/api/router/route", json={"input": "采集测试问题"})
+        assert response.status_code == 200
+        assert "log_error" not in response.json()
+        recent = client.get("/api/router/requests?limit=10").json()["requests"]
+        assert len(recent) == 1
+        assert recent[0]["input"] == "采集测试问题"
+        assert recent[0]["decision"]["intent"] == "data_query"
+
+    def test_collection_disabled_leaves_no_rows(self, app) -> None:  # type: ignore[no-untyped-def]
+        _wire_fake_runtime(app, choice_outputs=["a", "b", "c", "d"])
+        app.state.router_config = dict(app.state.router_config)
+        app.state.router_config["log_requests"] = False
+        client = TestClient(app)
+        response = client.post("/api/router/route", json={"input": "不应入库"})
+        assert response.status_code == 200
+        assert client.get("/api/router/requests").json()["requests"] == []

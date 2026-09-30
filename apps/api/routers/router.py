@@ -12,6 +12,7 @@ from typing import Any
 import yaml
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+from slm_lab.adapters.storage.sqlite.router_log import RouterRequestRecord, now_iso
 from slm_lab.core.routing.hybrid import HybridRouter, validate_stages
 
 router = APIRouter(prefix="/api/router", tags=["router"])
@@ -62,5 +63,31 @@ async def get_config(request: Request) -> dict[str, Any]:
 
 @router.post("/route")
 async def route(question: RouteRequest, request: Request) -> dict[str, Any]:
+    config: dict[str, Any] | None = getattr(request.app.state, "router_config", None)
     router_instance = await _build_router(request)
-    return await router_instance.route(question.input)
+    result = await router_instance.route(question.input)
+    if config is not None and config.get("log_requests"):
+        # Serving stays request-scoped; collection failures must not break it.
+        try:
+            request.app.state.router_log.add(
+                RouterRequestRecord(
+                    created_at=now_iso(),
+                    model_id=result["model_id"],
+                    input=question.input,
+                    decision=result["decision"],
+                    confidence=result["confidence"],
+                    latency_ms=result["latency_ms"],
+                    stage_errors=result["stage_errors"],
+                )
+            )
+        except Exception as exc:
+            result["log_error"] = f"{type(exc).__name__}: {exc}"
+    return result
+
+
+@router.get("/requests")
+async def list_requests(request: Request, limit: int = 50) -> dict[str, Any]:
+    log = getattr(request.app.state, "router_log", None)
+    if log is None:
+        raise HTTPException(status_code=503, detail="router log not available")
+    return {"requests": [record.model_dump() for record in log.list_recent(limit=limit)]}
