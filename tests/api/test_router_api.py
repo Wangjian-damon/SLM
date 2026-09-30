@@ -110,3 +110,38 @@ class TestRouterTrafficCollection:
         response = client.post("/api/router/route", json={"input": "不应入库"})
         assert response.status_code == 200
         assert client.get("/api/router/requests").json()["requests"] == []
+
+
+class TestRouterBatchApi:
+    def test_batch_returns_results_in_order(self, app) -> None:  # type: ignore[no-untyped-def]
+        _wire_fake_runtime(
+            app,
+            choice_outputs=[
+                "data_query",
+                "data_query",
+                "data_query",
+                "query_business_data",
+                "query_business_data",
+                "query_business_data",
+            ],
+        )
+        client = TestClient(app)
+        response = client.post(
+            "/api/router/route/batch",
+            json={"inputs": ["问题一", "问题二", "问题三"]},
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert [r["input"] for r in body["results"]] == ["问题一", "问题二", "问题三"]
+        assert all(r["decision"]["intent"] == "data_query" for r in body["results"])
+        assert body["total_latency_ms"] > 0
+
+    def test_batch_rejects_empty_and_oversized(self, app) -> None:  # type: ignore[no-untyped-def]
+        client = TestClient(app)
+        assert client.post("/api/router/route/batch", json={"inputs": []}).status_code == 422
+        assert (
+            client.post(
+                "/api/router/route/batch", json={"inputs": ["q"] * 101}
+            ).status_code
+            == 422
+        )

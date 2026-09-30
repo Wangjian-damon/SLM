@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { formatMs } from '../format'
-import type { RouterResponse } from '../types'
+import type { RouterRequestRecord, RouterResponse } from '../types'
 
 const CONFIDENCE_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'intent', label: 'Intent' },
@@ -32,6 +32,19 @@ export function RouterPage() {
   const [result, setResult] = useState<RouterResponse | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [recent, setRecent] = useState<RouterRequestRecord[]>([])
+
+  async function loadRecent() {
+    try {
+      setRecent((await api.listRouterRequests(10)).requests)
+    } catch {
+      // collection may be disabled; the page works without it
+    }
+  }
+
+  useEffect(() => {
+    void loadRecent()
+  }, [])
 
   async function run() {
     setBusy(true)
@@ -39,6 +52,7 @@ export function RouterPage() {
     setResult(null)
     try {
       setResult(await api.routeQuestion(input.trim()))
+      await loadRecent()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -132,6 +146,33 @@ export function RouterPage() {
             </div>
           )}
         </>
+      )}
+      <h2>Recent requests</h2>
+      {recent.length === 0 ? (
+        <p className="muted">no traffic collected yet (log_requests disabled or empty)</p>
+      ) : (
+        <table className="list">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Input</th>
+              <th>Intent</th>
+              <th>Latency</th>
+              <th>Errors</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recent.map((record) => (
+              <tr key={record.id}>
+                <td>{record.created_at.slice(11, 19)}</td>
+                <td>{record.input}</td>
+                <td>{String((record.decision as { intent?: string }).intent ?? '—')}</td>
+                <td>{formatMs(record.latency_ms)}</td>
+                <td>{record.stage_errors.length > 0 ? `${record.stage_errors.length}` : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   )

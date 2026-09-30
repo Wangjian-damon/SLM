@@ -258,42 +258,81 @@ class HybridRouter:
         self._timeout_seconds = timeout_seconds
 
     async def route(self, question: str) -> dict[str, Any]:
+        return (await self.route_batch([question]))[0]
+
+    async def route_batch(self, questions: list[str]) -> list[dict[str, Any]]:
+        """Route a batch of questions STAGE-MAJOR: every question of one
+        stage before the next stage starts.
+
+        Consecutive prompts within a stage share their head, so the
+        provider's prefix cache serves the family as one warm prefill plus
+        per-question suffixes — several times the throughput of
+        per-question routing on large batches. Results keep the input
+        order; a failed (stage, question) call degrades only that stage.
+        """
         import time
 
-        stage_results: dict[str, dict[str, Any]] = {}
-        stage_errors: list[str] = []
-        total_ms = 0.0
+        stage_results: dict[int, dict[str, dict[str, Any]]] = {
+            index: {} for index in range(len(questions))
+        }
+        stage_errors: dict[int, list[str]] = {index: [] for index in range(len(questions))}
+        latency: dict[int, float] = {index: 0.0 for index in range(len(questions))}
+
         for stage in self.stages:
-            start = time.perf_counter()
-            try:
-                coro = execute_stage(
-                    self._provider,
-                    self._prompt_renderer,
-                    question,
-                    stage,
-                    self._generation_params,
-                )
-                if self._timeout_seconds is not None:
-                    parsed, parse_error, _ = await asyncio.wait_for(
-                        coro, timeout=self._timeout_seconds
+            for index, question in enumerate(questions):
+                start = time.perf_counter()
+                try:
+                    coro = execute_stage(
+                        self._provider,
+                        self._prompt_renderer,
+                        question,
+                        stage,
+                        self._generation_params,
                     )
-                else:
-                    parsed, parse_error, _ = await coro
-            except Exception as exc:
-                stage_results[stage["id"]] = {
+                    if self._timeout_seconds is not None:
+                        parsed, parse_error, _ = await asyncio.wait_for(
+                            coro, timeout=self._timeout_seconds
+                        )
+                    else:
+                        parsed, parse_error, _ = await coro
+                except Exception as exc:
+                    stage_results[index][stage["id"]] = {
+                        "kind": stage["kind"],
+                        "parsed": None,
+                        "parse_error": f"{type(exc).__name__}: {exc}",
+                    }
+                    stage_errors[index].append(
+                        f"{stage['id']}: {type(exc).__name__}: {exc}"
+                    )
+                    continue
+                stage_results[index][stage["id"]] = {
                     "kind": stage["kind"],
-                    "parsed": None,
-                    "parse_error": f"{type(exc).__name__}: {exc}",
+                    "parsed": parsed,
+                    "parse_error": parse_error,
                 }
-                stage_errors.append(f"{stage['id']}: {type(exc).__name__}: {exc}")
-                continue
-            stage_results[stage["id"]] = {
-                "kind": stage["kind"],
-                "parsed": parsed,
-                "parse_error": parse_error,
-            }
-            total_ms += (time.perf_counter() - start) * 1000.0
-        merged, merge_errors = merge_stage_results(self.stages, stage_results)
+                latency[index] += (time.perf_counter() - start) * 1000.0
+
+        results: list[dict[str, Any]] = []
+        for index, question in enumerate(questions):
+            merged, merge_errors = merge_stage_results(
+                self.stages, stage_results[index]
+            )
+            errors = stage_errors[index] + merge_errors
+            results.append(
+                {
+                    "model_id": self._model_id,
+                    "input": question,
+                    "decision": merged,
+                    "confidence": self._confidence(stage_results[index]),
+                    "stage_errors": errors,
+                    "latency_ms": round(latency[index], 1),
+                }
+            )
+        return results
+
+    def _confidence(
+        self, stage_results: dict[str, dict[str, Any]]
+    ) -> dict[str, dict[str, float]]:
         confidence: dict[str, dict[str, float]] = {}
         for stage in self.stages:
             stage_result = stage_results.get(stage["id"]) or {}
@@ -311,10 +350,4 @@ class HybridRouter:
                             str(k): float(v)
                             for k, v in item["probabilities"].items()
                         }
-        return {
-            "model_id": self._model_id,
-            "decision": merged,
-            "confidence": confidence,
-            "stage_errors": stage_errors + merge_errors,
-            "latency_ms": round(total_ms, 1),
-        }
+        return confidence

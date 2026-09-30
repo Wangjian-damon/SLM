@@ -337,11 +337,23 @@ question 串行执行，批量调用方应按 stage-major 自行排序（同族 
 Web UI：Router 页（`localhost:5173` 顶部导航）——输入问题、查看决策卡片与
 逐字段校准置信度条形图。
 
-**流量采集**：router.yaml `log_requests: true`（当前开启）时，每次 /route
-把 问题→决策→置信度 写入 lab 库的 `router_requests` 表（仅内容，无用户
-标识；`GET /api/router/requests?limit=N` 查看）。用途：攒真实问题后重跑
-`scripts/calibrate_workload.py` 完成部署分布上的重校准——v3 泛化检验确立
-的硬要求。`log_requests: false` 即完全无持久化。
+**流量采集 → 重校准闭环**：router.yaml `log_requests: true`（当前开启）
+时，每次 /route 把 问题→决策→置信度 写入 lab 库的 `router_requests` 表
+（仅内容，无用户标识；`GET /api/router/requests?limit=N` 或 Router 页底部
+查看）。`scripts/annotation_worksheet.py` 补全闭环：
+
+```bash
+# 流量 -> 待标注工作表（serving 决策作为 suggested，人工填 expected）
+uv run python scripts/annotation_worksheet.py export --limit 500
+# 人工标注后 -> 校验并产出数据集新版本（逐字/去重/字段完备检查）
+uv run python scripts/annotation_worksheet.py build \
+    --worksheet 'data/annotations/worksheet-*.jsonl' --version v4
+# v4 上重跑 calibrate_workload -> 更新 config/router.yaml
+```
+
+`log_requests: false` 即完全无持久化。校准工作流还提供批量端点
+`POST /api/router/route/batch`（≤100 questions，服务内部 stage-major，
+大批量吞吐约为逐条调用的数倍）。
 
 ## 架构约束
 

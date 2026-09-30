@@ -110,3 +110,40 @@ class TestNoAdapterImports:
         source = pathlib.Path(hybrid_module.__file__).read_text(encoding="utf-8")
         assert "from slm_lab.evaluators" not in source
         assert "from slm_lab.adapters" not in source
+
+
+class TestRouteBatch:
+    async def test_batch_is_stage_major_and_results_keep_order(self) -> None:
+        # Call order under stage-major: intent x3, then tools x3.
+        provider = FakeProvider(
+            fake_model_def("m1"),
+            choice_outputs=["a", "a", "a", "tool_a", "tool_a", "tool_a"],
+            text='{"company": "Acme"}',
+        )
+        router = HybridRouter(
+            stages=_STAGES,
+            prompt_renderer=MultiTemplateRenderer(),
+            provider=provider,
+            model_id="m1",
+        )
+        results = await router.route_batch(["q1", "q2", "q3"])
+        assert [r["input"] for r in results] == ["q1", "q2", "q3"]
+        for result in results:
+            assert result["decision"]["intent"] == "a"
+            assert result["decision"]["candidate_tools"] == ["tool_a"]
+            assert result["decision"]["entities"] == {"company": "Acme"}
+        # Stage-major: all intent calls before the first tools/entities call.
+        # choice_calls = 3 x intent followed by 3 x candidate_tools.
+        options_sequence = [call[1] for call in provider.choice_calls]
+        assert options_sequence == [["a", "b"]] * 3 + [["tool_a", "tool_b"]] * 3
+
+    async def test_batch_partial_failure_keeps_other_questions(self) -> None:
+        provider = _provider()
+        router = HybridRouter(
+            stages=_STAGES,
+            prompt_renderer=MultiTemplateRenderer(),
+            provider=provider,
+            model_id="m1",
+        )
+        results = await router.route_batch(["q1", "q2"])
+        assert len(results) == 2  # per-question isolation, batch never aborts

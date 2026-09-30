@@ -147,3 +147,13 @@ export interface RouterResponse {
   latency_ms: number
   log_error?: string
 }
+
+export interface RouterRequestRecord {
+  id: number
+  created_at: string
+  model_id: string
+  input: string
+  decision: Record<string, unknown>
+  latency_ms: number
+  stage_errors: string[]
+}

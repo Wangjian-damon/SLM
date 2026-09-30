@@ -1,0 +1,1 @@
+{"input": "帮我看一下 Acme 公司本季度的回款金额是多少。", "suggested": {"intent": "data_query", "domain": "finance", "stage": "active", "candidate_tools": ["query_business_data"], "entities": {"company": "Acme", "period": "本季度"}}, "expected": {}}

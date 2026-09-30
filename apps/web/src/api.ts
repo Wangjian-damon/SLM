@@ -4,6 +4,7 @@ import type {
   Experiment,
   ModelBenchmark,
   ModelDefinition,
+  RouterRequestRecord,
   RouterResponse,
   Run,
   Trace,
@@ -58,6 +59,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ input }),
     }),
+  routeBatch: (inputs: string[]) =>
+    request<{ results: RouterResponse[]; total_latency_ms: number }>('/router/route/batch', {
+      method: 'POST',
+      body: JSON.stringify({ inputs }),
+    }),
+  listRouterRequests: (limit = 10) =>
+    request<{ requests: RouterRequestRecord[] }>(`/router/requests?limit=${limit}`),
 
   // datasets
   listDatasets: () => request<Dataset[]>('/datasets'),

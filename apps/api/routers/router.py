@@ -24,6 +24,15 @@ class RouteRequest(BaseModel):
     input: str = Field(min_length=1)
 
 
+MAX_BATCH = 100
+
+
+class RouteBatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    inputs: list[str] = Field(min_length=1, max_length=MAX_BATCH)
+
+
 def load_router_config(config_path: Any) -> dict[str, Any]:
     raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     stages = raw.get("stages") or []
@@ -83,6 +92,16 @@ async def route(question: RouteRequest, request: Request) -> dict[str, Any]:
         except Exception as exc:
             result["log_error"] = f"{type(exc).__name__}: {exc}"
     return result
+
+
+@router.post("/route/batch")
+async def route_batch(batch: RouteBatchRequest, request: Request) -> dict[str, Any]:
+    router_instance = await _build_router(request)
+    results = await router_instance.route_batch([q.strip() for q in batch.inputs])
+    return {
+        "results": results,
+        "total_latency_ms": round(sum(r["latency_ms"] for r in results), 1),
+    }
 
 
 @router.get("/requests")
