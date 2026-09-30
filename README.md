@@ -355,6 +355,13 @@ uv run python scripts/annotation_worksheet.py build \
 `POST /api/router/route/batch`（≤100 questions，服务内部 stage-major，
 大批量吞吐约为逐条调用的数倍）。
 
+## 业务落地
+
+要把这套方法套到新业务（智能业务助手 / 智能表单填写 / 任何封闭枚举识别
+任务），照 **[docs/playbook.md](docs/playbook.md)** 执行：适用性判断、
+逐步蓝图（词表 → 模板 → 标注 → 校准 → 上线 → 迭代闭环）、实测教训清单、
+工具索引。
+
 ## 架构约束
 
 1. **依赖方向**：`apps/api → slm_lab.core (ports) ← adapters/evaluators`。Core 不 import 任何 adapter。
