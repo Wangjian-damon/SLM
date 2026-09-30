@@ -270,6 +270,24 @@ v3 实测（165 cases，4B）：
 因 KV 复用 16-bit 数值效应翻转 2 例，已知行为）。hybrid 与生成式的延迟
 差距从 2.5x 缩到 1.2x，且 hybrid 保有校准置信度与 intent 优势。
 
+**第三步：entities 阶段接入共享前缀生成**（provider 新增
+`structured_output_shared`——stream_generate 透传 prompt_cache，调用方
+自行 LCP+rewind；core 的 generation stage 已切换）：entities 中位延迟
+1435ms → 513ms。v3 最终实测（165 cases）：
+
+| | hybrid（stage-major + 8-way + 共享生成） | 生成式全 JSON |
+|---|---:|---:|
+| avg latency | **1742 ms** | 2064 ms |
+| intent acc | **94.5%** | 86.1% |
+| tool EM / F1 | **75.8 / 91.1** | 80.6 / 89.1 |
+| entity EM | 27.9% | **34.5%** |
+| strict tolerant 口径 | 29.7%* | 30.3%* |
+
+*v2 轮次的 tolerant 数字，v3 未重算。**hybrid 首次同时快于生成式
+（1742 vs 2064ms），并保有 intent +8.4、tool F1 +2.0 与全链路校准置信度**；
+生成式在 entity EM 上仍领先。混合延迟优化全程：5087 → 2545 → 1742 ms
+（2.9×），全部无精度损失。
+
 ### 逐 workload 校准工作流（2026-09-29）
 
 温度与阈值不跨数据集迁移（v3 泛化检验的实证结论），因此参数上生产前的

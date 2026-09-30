@@ -18,6 +18,7 @@ from slm_lab.core.domain.experiment import GenerationParams
 from slm_lab.core.domain.metrics import PerformanceMetrics
 from slm_lab.core.domain.model import ModelDefinition
 from slm_lab.core.errors import ErrorCategory, LabError
+from slm_lab.core.json_utils import parse_json_lenient
 from slm_lab.core.ports.provider import (
     ChatMessage,
     ChatResponse,
@@ -80,6 +81,10 @@ class MLXModelProvider(ModelProvider):
         self._choice_cache: list[Any] | None = None
         self._choice_cache_tokens: list[int] = []
         self._choice_lock = threading.Lock()
+        # Generation-side shared prefix cache (structured_output_shared).
+        self._generate_cache: list[Any] | None = None
+        self._generate_cache_tokens: list[int] = []
+        self._generate_lock = threading.Lock()
 
     @property
     def model_id(self) -> str:
@@ -330,6 +335,106 @@ class MLXModelProvider(ModelProvider):
             ),
         )
 
+    async def structured_output_shared(
+        self,
+        messages: Sequence[ChatMessage],
+        params: GenerationParams | None = None,
+        schema: dict[str, Any] | None = None,
+    ) -> StructuredOutputResult:
+        effective = params or GenerationParams()
+        response = await asyncio.to_thread(
+            self._structured_output_shared_blocking, list(messages), effective
+        )
+        parsed, error = parse_json_lenient(response.text)
+        return StructuredOutputResult(
+            raw_text=response.text,
+            parsed=parsed,
+            parse_error=error,
+            performance=response.performance,
+        )
+
+    def _structured_output_shared_blocking(
+        self, messages: list[ChatMessage], params: GenerationParams
+    ) -> ChatResponse:
+        """Generation over a provider-managed prefix cache: consecutive calls
+        sharing their prompt head (e.g. the entities stage in stage-major
+        scheduling) prefill only their suffix. Same 16-bit caveat as the
+        choice cache."""
+        with self._generate_lock:
+            self._ensure_loaded()
+            import mlx.core as mx
+            from mlx_lm import stream_generate
+            from mlx_lm.sample_utils import make_sampler
+
+            assert self._model is not None and self._tokenizer is not None
+            prompt_ids = self._prompt_ids(messages)
+            if self._generate_cache is None:
+                from mlx_lm.models.cache import make_prompt_cache
+
+                self._generate_cache = make_prompt_cache(self._model)
+                self._generate_cache_tokens = []
+            common = _common_prefix_len(prompt_ids, self._generate_cache_tokens)
+            common = min(common, len(prompt_ids) - 1)
+            if common < _MIN_PREFIX_REUSE:
+                common = 0
+            for layer in self._generate_cache:
+                if layer.offset > common:
+                    if not layer.is_trimmable():
+                        common = 0
+                        break
+                    layer.trim(layer.offset - common)
+            if params.seed is not None:
+                mx.random.seed(params.seed)
+            sampler = make_sampler(
+                temp=params.temperature, top_p=params.top_p if params.top_p < 1.0 else 0.0
+            )
+            start = time.perf_counter()
+            ttft_ms: float | None = None
+            text_parts: list[str] = []
+            final: Any = None
+            for response in stream_generate(
+                self._model,
+                self._tokenizer,
+                prompt_ids[common:],
+                max_tokens=params.max_tokens,
+                sampler=sampler,
+                prompt_cache=self._generate_cache,
+            ):
+                if ttft_ms is None:
+                    ttft_ms = (time.perf_counter() - start) * 1000.0
+                text_parts.append(response.text)
+                final = response
+            total_ms = (time.perf_counter() - start) * 1000.0
+            self._generate_cache_tokens = prompt_ids
+            output_tokens = (
+                getattr(final, "generation_tokens", None) if final is not None else None
+            )
+            if not output_tokens:
+                output_tokens = len(text_parts)
+            tokens_per_second = (
+                getattr(final, "generation_tps", None) if final is not None else None
+            )
+            peak_memory_gb = (
+                getattr(final, "peak_memory", None) if final is not None else None
+            )
+            if peak_memory_gb:
+                self._last_peak_memory_mb = float(peak_memory_gb) * 1024.0
+            return ChatResponse(
+                text="".join(text_parts),
+                performance=PerformanceMetrics(
+                    total_latency_ms=total_ms,
+                    ttft_ms=ttft_ms,
+                    # Honest input size: the full prompt, even though only the
+                    # suffix was computed thanks to the reused prefix.
+                    input_tokens=len(prompt_ids),
+                    output_tokens=int(output_tokens) if output_tokens else None,
+                    tokens_per_second=(
+                        float(tokens_per_second) if tokens_per_second else None
+                    ),
+                    peak_memory_mb=self._last_peak_memory_mb,
+                ),
+            )
+
     async def stream_chat(
         self, messages: Sequence[ChatMessage], params: GenerationParams | None = None
     ) -> AsyncIterator[dict]:
@@ -453,6 +558,8 @@ class MLXModelProvider(ModelProvider):
             self._loaded = False
             self._choice_cache = None
             self._choice_cache_tokens = []
+            self._generate_cache = None
+            self._generate_cache_tokens = []
             try:
                 import mlx.core as mx
 

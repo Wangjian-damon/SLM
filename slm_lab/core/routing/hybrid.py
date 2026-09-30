@@ -163,9 +163,7 @@ async def execute_stage(
             parsed = {"decisions": decisions}
     else:  # generation
         messages = prompt_renderer.render(template_id, {"input": case_input})
-        result = await provider.structured_output(
-            messages, generation_params
-        )
+        result = await provider.structured_output_shared(messages, generation_params)
         parsed = result.parsed
         parse_error = result.parse_error
     return parsed, parse_error, result.performance

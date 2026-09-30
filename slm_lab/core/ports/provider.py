@@ -112,6 +112,19 @@ class ModelProvider(ABC):
             f"provider '{self.model_id}' does not support direct choice scoring"
         )
 
+    async def structured_output_shared(
+        self,
+        messages: Sequence[ChatMessage],
+        params: GenerationParams | None = None,
+        schema: dict[str, Any] | None = None,
+    ) -> StructuredOutputResult:
+        """Structured output that reuses a provider-managed prompt-prefix
+        cache across calls. Runtimes without cache support fall back to
+        structured_output; cache-aware runtimes (MLX) make consecutive calls
+        with a shared prompt head much cheaper. Cache reuse can flip rare
+        16-bit argmaxes — measure when enabling."""
+        return await self.structured_output(messages, params, schema)
+
     async def health(self) -> ProviderHealth:
         return ProviderHealth(healthy=True)
 
