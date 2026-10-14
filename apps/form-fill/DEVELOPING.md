@@ -44,7 +44,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run verify
 ```
 
-离线测试包含预览不写入、部分合并、旧请求失效、手动输入、非法模型结果、服务同源边界、取消、超时及重试；不连接真实模型。`.github/workflows/form-fill.yml` 为 Node 22 的 Linux/macOS/Windows 配置相同检查，只有真正推送后才能得知 GitHub 上的执行结果。
+离线测试包含预览不写入、部分合并、旧请求失效、手动输入、非法模型结果、服务同源边界、取消、超时及重试；不连接真实模型。`.github/workflows/form-fill.yml` 在 Node 22 的 Linux/macOS/Windows 运行相同检查，实际执行记录见 GitHub Actions。应用内 `.gitattributes` 固定提示词使用 LF 换行，避免 Windows 的 Git 换行转换改变提示词字节和基线摘要。
 
 `npm run evaluate` 是显式的本机模型评测；结果保存在 `reports/`，不能与离线测试或历史成绩混为一谈。不得为了让成绩通过而修改已有样本期望或静默修补输出。
 

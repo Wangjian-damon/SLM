@@ -1,0 +1,2 @@
+# Preserve the approved prompt bytes across Windows and Unix checkouts.
+src/prompts/*.txt text eol=lf

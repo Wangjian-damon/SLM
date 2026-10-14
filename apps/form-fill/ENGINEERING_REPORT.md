@@ -30,7 +30,7 @@
 | 根工程 `.venv/bin/python -m pytest` | 173 通过、8 跳过；MLX 集成测试未启用；2 条现有依赖弃用告警 |
 | 候选文件常见密钥模式检查、忽略规则检查 | 未发现匹配；权重、`.env`、旧实验和原始报告均不在候选中 |
 
-Windows/Linux 的 CI 配置已准备，但没有在 GitHub 执行；不能将本机检查说成远程 CI 已通过。24 条模型评测是小样本回归，不是所有输入都可靠的保证。
+首次 GitHub Actions 运行中，macOS/Linux 检查通过，Windows 因 Git 将提示词转为 CRLF 导致摘要不一致而失败。本机以 `core.autocrlf=true` 的独立 Git 检出复现了相同失败；新增应用内 `.gitattributes` 固定提示词 LF 后，同一检出方式的语法检查、摘要校验和 30 项测试通过，不改变提示词或放宽基线校验。修复版本的远程状态见[GitHub Actions 执行记录](https://github.com/Wangjian-damon/SLM/actions/workflows/form-fill.yml)。24 条模型评测是小样本回归，不是所有输入都可靠的保证。
 
 ## GitHub 候选范围
 
@@ -50,7 +50,7 @@ Windows/Linux 的 CI 配置已准备，但没有在 GitHub 执行；不能将本
 
 已额外检查当前 `main` 的 46 个提交、505 个独立文件对象中的常见密钥模式，未发现匹配。该检查不能替代全面隐私或安全审计。当前源文件快照约 3 MB；`main` 历史仍含一个约 21.7 MiB 的旧 `packages/form-benchmark/demo/chat.html`，本轮没有修改历史。其他本地引用不在计划推送范围内；只推送确认的 `main`，不使用 `--mirror` 或 `--all`。
 
-用户已单独确认在 `Wangjian-damon` 下创建私有 `SLM` 仓库、提交本轮工程化改动并推送 `main`。正在按上述范围发布，远程与 CI 结果将在执行后补记；不创建 PR。仓库尚无开源许可证，推送不代表自动授权公开开源。
+用户已单独确认创建仓库、提交并推送。[私有仓库 Wangjian-damon/SLM](https://github.com/Wangjian-damon/SLM) 已创建，工程化提交 `7b2b564` 与原有历史已推送 `main`，远程 SHA 已核对一致；没有创建 PR。本轮继续修复首次 CI 暴露的 Windows 换行问题。仓库尚无开源许可证，推送不代表自动授权公开开源。
 
 ## 后续扩展
 
