@@ -1,0 +1,44 @@
+{
+  "version": "basic-v1",
+  "model": "qwen3.5:4b-q4_K_M",
+  "promptHash": "45e5356dc8da1bfd281261b7b637b9c975462f7a1f9308318f609e2dd9942dd1",
+  "source": "local core extraction experiment, 2026-10-14",
+  "device": "Apple M1 Pro / 32 GiB",
+  "conditions": {
+    "concurrency": 1,
+    "temperature": 0,
+    "num_ctx": 4096,
+    "num_predict": 256,
+    "timeoutMs": 15000,
+    "thinking": false,
+    "warmupExcluded": true
+  },
+  "metrics": {
+    "cases": 24,
+    "exactCases": 24,
+    "protocolValid": 24,
+    "correctFields": 48,
+    "expectedFields": 48,
+    "predictedFields": 48,
+    "wrongValues": 0,
+    "extraFields": 0,
+    "missingFields": 0,
+    "p50Ms": 1308.0467499999995,
+    "p95Ms": 1602.028792000001,
+    "byGroup": {
+      "single": {
+        "total": 8,
+        "exact": 8
+      },
+      "double": {
+        "total": 8,
+        "exact": 8
+      },
+      "triple": {
+        "total": 8,
+        "exact": 8
+      }
+    }
+  },
+  "limitations": "24 implementer-authored common inputs, single run. Historical evidence, not independently held-out or a production accuracy claim."
+}

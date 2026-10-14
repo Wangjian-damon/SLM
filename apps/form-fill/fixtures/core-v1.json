@@ -1,0 +1,30 @@
+{
+  "role": "CORE_COMMON_INPUT_SCREENING_NOT_INDEPENDENT_ACCEPTANCE",
+  "defaults": "人民币税后月收入；仅生成待填建议；未提及字段省略",
+  "cases": [
+    {"id":"C01","group":"single","text":"我是企业职员。","expected":{"employment":"employee"}},
+    {"id":"C02","group":"single","text":"我的职业是自由职业。","expected":{"employment":"freelance"}},
+    {"id":"C03","group":"single","text":"我目前没有工作。","expected":{"employment":"unemployed"}},
+    {"id":"C04","group":"single","text":"单位是清禾科技有限公司。","expected":{"company":"清禾科技有限公司"}},
+    {"id":"C05","group":"single","text":"月收入6800元。","expected":{"income":6800}},
+    {"id":"C06","group":"single","text":"我每个月收入八千。","expected":{"income":8000}},
+    {"id":"C07","group":"single","text":"月薪1.2万元。","expected":{"income":12000}},
+    {"id":"C08","group":"single","text":"公司名称填北辰设计工作室。","expected":{"company":"北辰设计工作室"}},
+    {"id":"C09","group":"double","text":"我在云帆软件有限公司上班。","expected":{"employment":"employee","company":"云帆软件有限公司"}},
+    {"id":"C10","group":"double","text":"我是自由职业，每月收入9000元。","expected":{"employment":"freelance","income":9000}},
+    {"id":"C11","group":"double","text":"单位名称是晴川商贸有限公司，月收入7200元。","expected":{"company":"晴川商贸有限公司","income":7200}},
+    {"id":"C12","group":"double","text":"企业职员，月薪8500。","expected":{"employment":"employee","income":8500}},
+    {"id":"C13","group":"double","text":"我的单位叫松石咨询，收入一万五千元。","expected":{"company":"松石咨询","income":15000}},
+    {"id":"C14","group":"double","text":"我是一名远景设备有限公司的员工。","expected":{"employment":"employee","company":"远景设备有限公司"}},
+    {"id":"C15","group":"double","text":"自由职业者，月收入六千五百。","expected":{"employment":"freelance","income":6500}},
+    {"id":"C16","group":"double","text":"工资每月九千元，单位名称是晨曦传媒。","expected":{"income":9000,"company":"晨曦传媒"}},
+    {"id":"C17","group":"triple","text":"我在星河科技上班，月收入八千。","expected":{"employment":"employee","company":"星河科技","income":8000}},
+    {"id":"C18","group":"triple","text":"我是企业职员，单位为青木物流有限公司，每月工资7600元。","expected":{"employment":"employee","company":"青木物流有限公司","income":7600}},
+    {"id":"C19","group":"triple","text":"月薪一万二千，在南桥信息有限公司上班。","expected":{"income":12000,"employment":"employee","company":"南桥信息有限公司"}},
+    {"id":"C20","group":"triple","text":"就业状态企业职员，单位海棠制造有限公司，月收入9500元。","expected":{"employment":"employee","company":"海棠制造有限公司","income":9500}},
+    {"id":"C21","group":"triple","text":"我是新川教育科技有限公司的员工，月收入1.5万元。","expected":{"employment":"employee","company":"新川教育科技有限公司","income":15000}},
+    {"id":"C22","group":"triple","text":"我在明湖文化工作，身份是企业职员，工资每个月七千三百元。","expected":{"employment":"employee","company":"明湖文化","income":7300}},
+    {"id":"C23","group":"triple","text":"单位是安和物业有限公司，我是企业职员，月收入6200元。","expected":{"company":"安和物业有限公司","employment":"employee","income":6200}},
+    {"id":"C24","group":"triple","text":"人民币税后月收入10800元，我在沐光科技有限公司上班。","expected":{"income":10800,"employment":"employee","company":"沐光科技有限公司"}}
+  ]
+}

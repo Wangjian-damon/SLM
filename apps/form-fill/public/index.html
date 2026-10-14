@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>一句话填写 · 本地体验</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+  <header class="topbar"><a class="brand" href="/" aria-label="一句话填写首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>一句话填写<span class="brand-tag">本地体验</span></a><div class="connection"><span id="connection-dot" class="dot"></span><span id="connection-text">正在检查本地模型</span><button id="retry" class="text-button" hidden>重新检查</button></div></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">少一点输入，多一点顺手</p><h1>说一句话，<br>整理成<span>表单。</span></h1></div><p class="intro-copy">告诉我们你想填写的信息。<br>先看提取结果，确认后再录入，<br>也可以随时手动调整。</p></section>
+    <div class="workspace">
+      <section class="composer" aria-labelledby="input-title">
+        <div class="section-heading"><span class="step">01</span><div><h2 id="input-title">用自己的话说</h2><p>可以只说一个字段，也可以一次说完整。</p></div></div>
+        <label class="input-label" for="source">填写内容</label>
+        <textarea id="source" rows="4" maxlength="2000" placeholder="我在星河科技上班，月收入八千。"></textarea>
+        <div class="examples" aria-label="示例输入"><span>试一句</span><button data-example="我在星河科技上班，月收入八千。">单位与收入 ↗</button><button data-example="我是自由职业，每月收入9000元。">自由职业 ↗</button><button data-example="月薪1.2万元。">只填收入 ↗</button></div>
+        <div class="actions"><button id="extract" class="button primary" disabled>提取待填字段 <span aria-hidden="true">→</span></button><button id="cancel" class="text-button" hidden>取消等待</button><span id="elapsed" class="elapsed" aria-live="off"></span></div>
+        <p class="status" id="status" role="status" aria-live="polite">填写内容后，点击提取。</p>
+        <section id="preview" class="preview" aria-labelledby="preview-title" hidden><div class="preview-heading"><h3 id="preview-title">待确认的字段</h3><span id="preview-count"></span></div><dl id="changes"></dl><div class="preview-actions"><button id="confirm" class="button primary">确认录入</button><button id="discard" class="text-button">放弃本次结果</button></div><p class="preview-note">确认前，右侧表单保持原样。</p></section>
+        <div id="empty-preview" class="empty-preview"><span aria-hidden="true">↗</span><p>提取结果会显示在这里<br><small>预览 → 确认 → 录入</small></p></div>
+      </section>
+      <section class="form-panel" aria-labelledby="form-title"><div class="section-heading"><span class="step">02</span><div><h2 id="form-title">你的表单</h2><p>所有字段都可以直接修改。</p></div><span id="filled-count" class="filled-count">0 / 3</span></div>
+        <form id="form" autocomplete="off" novalidate>
+          <div class="field" id="employment-field"><label for="employment">就业状态</label><select id="employment"><option value="">请选择就业状态</option><option value="employee">企业职员</option><option value="freelance">自由职业</option><option value="unemployed">暂无工作</option></select><span class="updated-label">刚刚录入</span></div>
+          <div class="field" id="company-field"><label for="company">单位名称</label><input id="company" type="text" maxlength="120" placeholder="例如：星河科技"><span class="updated-label">刚刚录入</span></div>
+          <div class="field" id="income-field"><label for="income">月收入</label><div class="income-input"><input id="income" type="number" min="0" step="any" inputmode="decimal" placeholder="例如：8000"><span>元 / 月</span></div><span class="updated-label">刚刚录入</span></div>
+        </form>
+        <p class="form-note">表单约定：人民币税后月收入。<br>日常说法中的“工资、月薪、收入”按此口径填写。</p>
+        <div class="form-footer"><p id="form-status" role="status" aria-live="polite">等待填写</p><button id="reset" class="text-button">清空表单</button></div>
+      </section>
+    </div>
+    <footer><span>本机提取 · 内容仅在当前页面用于填写</span><span>Qwen3.5 · 三字段体验</span></footer>
+  </main><script type="module" src="/app.mjs"></script>
+</body></html>

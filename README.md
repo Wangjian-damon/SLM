@@ -4,6 +4,24 @@
 
 核心问题：**针对一个确定的业务任务，满足质量要求的最小模型是什么？**（Minimum Capable Model）
 
+## 自然语言填写体验
+
+已验证的“输入一句话 → 预览字段 → 确认录入”应用位于 [`apps/form-fill`](apps/form-fill/README.md)。
+使用本机 Ollama 的 Qwen3.5-4B，页面、提示词和离线测试均可独立运行：
+
+```sh
+cd apps/form-fill
+npm ci
+npm run verify
+npm start
+```
+
+打开 `http://127.0.0.1:8788/`。首次使用先按应用说明安装 Ollama 和模型。
+日常开发、CI 和离线测试不需要下载模型；真实模型评测由 `npm run evaluate` 单独执行。
+本地旧实验、原始推理记录和权重不进入应用代码包。
+
+---
+
 - Core 层业务无关、Runtime 无关：不绑定 MLX / SQLite / 任何业务词汇
 - 所有指标允许 N/A，禁止伪造数据
 - 每个执行留下完整 Trace，失败必须带分类和原因

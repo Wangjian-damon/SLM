@@ -25,3 +25,7 @@ data/reports/
 data/traces/
 data/models/
 .zcode/
+
+# Historical local experiments, bundles and raw model traces (preserved locally).
+/m3-local-validation/
+/apps/form-fill/reports/

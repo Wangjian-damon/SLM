@@ -1,0 +1,30 @@
+{
+  "name": "@slm-lab/form-fill",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local natural language to form fields, with preview and explicit confirmation.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node scripts/test.mjs",
+    "verify": "npm run check && npm test",
+    "evaluate": "node scripts/evaluate.mjs",
+    "doctor": "node scripts/doctor.mjs"
+  },
+  "files": [
+    "public/",
+    "src/",
+    "scripts/",
+    "test/",
+    "fixtures/",
+    "README.md",
+    "DEVELOPING.md",
+    "ENGINEERING_REPORT.md",
+    ".node-version"
+  ]
+}
